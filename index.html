@@ -34,7 +34,7 @@ button,input{font-family:inherit}
 .wrap{max-width:1000px;margin:0 auto;padding-left:var(--padx);padding-right:var(--padx)}
 
 /* header */
-.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:max(10px,env(safe-area-inset-top))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 22px)}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:24px;font-weight:700;color:var(--sun);white-space:nowrap}
 .hday{text-align:right;line-height:1.25}
@@ -200,7 +200,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
 @media(max-width:374px){.seg button{padding:0 11px}.it{gap:12px;padding:10px 12px}.mon th.wk{width:30px}.wr{padding:8px}}
 @media(min-width:1000px){
   h1{font-size:30px}.hday b{font-size:22px}.hday span{font-size:13px}
-  .top{padding-top:max(16px,env(safe-area-inset-top))}
+  .top{padding-top:calc(env(safe-area-inset-top) + 22px)}
   .tabs{max-width:420px}
   main{padding-top:24px}
   .cards.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
