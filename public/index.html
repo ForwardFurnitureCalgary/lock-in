@@ -253,6 +253,16 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
 .cfbt{display:grid;gap:10px;margin-top:18px}
 .cfbt button{min-height:54px;border-radius:14px;font:600 17px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .cfbt .yes{background:var(--sun);border-color:var(--sun);color:#0a0a0b}
+.cfbt button small{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:2px}
+.cfbt button{padding:8px 12px}
+.cfbt .opt{border-color:#6e5a35;color:var(--sun);background:#17140e}
+.cfbt button:disabled{opacity:.4;cursor:default}
+.cfm{width:92px;height:92px;margin:0 auto 12px;border-radius:50%;border:3px solid var(--sun);display:grid;place-items:center;font:700 30px 'Playfair Display',Georgia,serif;color:var(--sun);background:radial-gradient(circle,#3a2e16,#1b1710);box-shadow:0 0 40px rgba(212,175,106,.35)}
+.cfm.sm{font-size:19px}
+.cfm[hidden]{display:none}
+.cfb.rw{text-align:center;background:linear-gradient(170deg,#241d10,#141310 60%)}
+.cfk{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--sun);font-weight:700;margin-bottom:2px}
+.cfk:empty{display:none}
 .cfbt .yes.bad{background:#2a1211;border-color:var(--bad);color:#ff8f88}
 .req{border:1px solid #6e5a35;background:#17140e;border-radius:16px;padding:14px 16px}
 .req p{margin:0 0 10px}
@@ -305,9 +315,9 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <li>45 minute workout at least 4 days in each Monday to Sunday week.</li>
           <li>Log your own day. You can still log or fix yesterday; after that the day locks and anything not ticked counts as a miss.</li>
           <li>A short workout week counts as one miss, on its Sunday.</li>
-          <li>You each get one save a month. Your first miss in a calendar month uses it up automatically. Saves don't carry over.</li>
-          <li>A second miss in the same month and you are out. If Andreas goes out first he pays Parker $1,000. If Parker goes out first he pays Andreas $500.</li>
-          <li>Day off: a holiday or a real reason. Tick "Day off" and write why, and the other one OKs it. It is not a miss and uses no save, but your day streak starts over. If days off leave fewer than 4 days in a week, the workout target drops to match.</li>
+          <li>You each get one new save at the start of every month. Unused saves carry over, up to 3 banked. A miss uses one automatically.</li>
+          <li>A miss with no saves left and you are out. If Andreas goes out first he pays Parker $1,000. If Parker goes out first he pays Andreas $500.</li>
+          <li>Not doing it today? Tap "Not doing it today" and pick one: away from home, sick, or use a free day. Away and sick need the other one to OK it; they are not a miss and use no save, but your streak starts over. A free day needs no OK and your streak keeps going. If days off leave fewer than 4 days in a week, the workout target drops to match.</li>
           <li>No end date. It only ends when you both press agree below; then nobody pays.</li>
         </ol>
         <h3 style="margin-top:22px">Points and rewards</h3>
@@ -316,7 +326,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <li>You both get a full day on the same day: +5 each.</li>
           <li>Perfect week, all 7 days full plus 4 workouts: +50.</li>
           <li>Streak badges: 7 days +25, 30 days +100, 60 days +250, 100 days +500.</li>
-          <li>Every 30 days in a row earns a free day. It covers your next missed day by itself: no save used and your streak keeps going.</li>
+          <li>Every 30 days in a row earns a free day. Use it as a skip day, or it covers your next missed day by itself. No save used and your streak keeps going.</li>
           <li>Every 2 perfect weeks in a row earns a gym pass. It covers a week where you are 1 workout short.</li>
           <li>Used your save? 7 full days in a row in the same month wins it back.</li>
           <li>Points are for the scoreboard and bragging. They never change who pays.</li>
@@ -329,14 +339,14 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 11</p>
+          <p class="note" id="ver">Version 12</p>
         </div>
       </div>
     </div>
     <p class="foot">Saved for both of you. Honour system: tick it only when it's done. Lock in.</p>
   </section>
 </div></main>
-<div class="cf" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="cfb"><h4 id="cf-t"></h4><p id="cf-s"></p><div class="cfbt"><button class="yes" id="cf-y" data-cfy="1"></button><button id="cf-n" data-cfn="1">Cancel</button></div></div></div>
+<div class="cf" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="cfb" id="cf-box"><div class="cfm" id="cf-m" hidden></div><div class="cfk" id="cf-k"></div><h4 id="cf-t"></h4><p id="cf-s"></p><div class="cfbt" id="cf-b"></div></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -378,6 +388,8 @@ function setH(el,h){if(el._h===h)return false;el.innerHTML=h;el._h=h;return true
 const lastDay=()=>{const t=today();return endD()&&endD()<t?endD():t};
 const dailyDone=r=>DAILY.every(k=>r[k]);
 
+const OFFL={away:'Away from home',sick:'Sick day',skip:'Free day'};
+const offLbl=r=>OFFL[r.offType]||'Day off';
 const MILES=[[7,25],[30,100],[60,250],[100,500]];
 const why3=r=>DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t).join(', ');
 /* one pass, oldest day first, so rewards are earned and used in the order they happened */
@@ -385,19 +397,24 @@ function score(p){
   const misses=[],offs=[],ev=[];const t=today(),y=add(t,-1),end=lastDay(),e=endD(),o=oth(p);
   const fin=d=>d<y&&!(e&&d>=e);
   let full=0,run=0,best=0,pts=0,team=0,free=0,pass=0,perf=0,perfN=0,wkAll=0,aft=0,out=null,saveAt='',savesUsed=0;
-  const used={},back={};
-  const charge=m=>{const k=m.d.slice(0,7);if(!used[k]){used[k]=1;m.saved=true;saveAt=m.d;aft=0;savesUsed++}else if(!out)out=m.d;misses.push(m)};
+  const used={},back={};let bank=0,mon='';
+  const charge=m=>{const k=m.d.slice(0,7);if(bank>0){bank--;used[k]=1;m.saved=true;saveAt=m.d;aft=0;savesUsed++}else if(!out)out=m.d;misses.push(m)};
   for(let d=cfg.start;d<=end;d=add(d,1)){
     const r=rec(p,d);
+    const mk=d.slice(0,7);if(mk!==mon){if(mon&&bank>0)ev.push({d,k:'Saves',w:Math.min(3,bank+1)+' saves banked for '+pd(d).toLocaleDateString('en-CA',{month:'long'}),n:Math.min(3,bank+1)});bank=Math.min(3,bank+1);mon=mk}
     if(r.workout)wkAll++;
-    if(r.off){offs.push({d,why:r.offWhy||'Day off'});run=0;aft=0}
+    if(r.off&&r.offType==='skip'){
+      if(free>0){free--;misses.push({d,why:'Skip day'+(r.offWhy?': '+r.offWhy:''),saved:true,cover:'free'})}
+      else if(fin(d)){run=0;charge({d,why:'Skip day with no free day left'});aft=0}
+    }
+    else if(r.off){offs.push({d,why:offLbl(r)+(r.offWhy?': '+r.offWhy:'')});run=0;aft=0}
     else if(dailyDone(r)){
       full++;run++;aft++;pts+=10;best=Math.max(best,run);
       const q=rec(o,d);if(!q.off&&dailyDone(q)){team++;pts+=5}
       for(const[n,v] of MILES)if(run===n){pts+=v;ev.push({d,k:'Badge',w:n+' days in a row, +'+v+' points'})}
       if(run%30===0){free++;ev.push({d,k:'Free day',w:'Earned: '+run+' days in a row'})}
       const k=d.slice(0,7);
-      if(used[k]&&!back[k]&&saveAt.slice(0,7)===k&&aft===7){back[k]=1;used[k]=0;ev.push({d,k:'Save back',w:'7 full days in a row after the save'})}
+      if(used[k]&&!back[k]&&saveAt.slice(0,7)===k&&aft===7){back[k]=1;bank=Math.min(3,bank+1);ev.push({d,k:'Save back',w:'7 full days in a row after the save'})}
     }else if(fin(d)){
       if(free>0){free--;misses.push({d,why:why3(r),saved:true,cover:'free'})}
       else{run=0;charge({d,why:why3(r)})}
@@ -421,7 +438,7 @@ function score(p){
   const need=wa?Math.min(4,wa):4;
   const tm=t.slice(0,7);
   return{misses,offs,ev,full,streak:run,best,pts,team,free,pass,perf,perfN,wkAll,aft,savesUsed,wn,need,wf,broke,out,saveAt,
-    saveUsed:!!used[tm],canWinBack:!!used[tm]&&!back[tm]&&saveAt.slice(0,7)===tm};
+    bank,saveUsed:bank===0,canWinBack:!!used[tm]&&!back[tm]&&saveAt.slice(0,7)===tm&&bank<3};
 }
 
 const CHK='<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -437,6 +454,7 @@ function setTab(v,push){
 }
 
 function render(){
+  setTimeout(showReward,400);
   const t=today();
   if(t!==dayT){sel=t;if(calD===dayT)calD=t;dayT=t}
   const n=Math.round((pd(t)-pd(cfg.start))/864e5)+1;
@@ -475,8 +493,8 @@ function tagOf(p,s,o){
 const oth=p=>p==='andreas'?'parker':'andreas';
 function asks(){
   if(!who)return '';const o=oth(who),L=[];
-  for(let d=cfg.start;d<=today();d=add(d,1)){const r=rec(o,d);if(r.off&&r.offOk===false)L.push({d,w:r.offWhy})}
-  return L.map(x=>`<div class="req"><p><b>${P[o].name} wants a day off</b> on ${esc(nice(x.d))}${x.w?': '+esc(x.w):''}. Not a miss, no save used.</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">${arm==='no|'+o+'|'+x.d?'Tap again to say no':'Say no'}</button></div></div>`).join('');
+  for(let d=cfg.start;d<=today();d=add(d,1)){const r=rec(o,d);if(r.off&&r.offOk===false&&r.offType!=='skip')L.push({d,w:r.offWhy,l:offLbl(r)})}
+  return L.map(x=>`<div class="req"><p><b>${P[o].name}: ${esc(x.l)}</b> on ${esc(nice(x.d))}${x.w?', '+esc(x.w):''}. OK it and it's not a miss and uses no save.</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">${arm==='no|'+o+'|'+x.d?'Tap again to say no':'Say no'}</button></div></div>`).join('');
 }
 function goal(S){
   if(!who||!P[who]||today()<cfg.start||endD()||S.andreas.out||S.parker.out)return '';
@@ -492,7 +510,7 @@ function goal(S){
 function warns(p,s){
   if(p!==who||today()<cfg.start||endD()||s.out)return '';
   const t=today(),r=rec(p,t),o=oth(p),W=[],h=new Date().getHours();
-  if(s.saveUsed)W.push(`<b>Save used this month</b>One more miss in ${pd(t).toLocaleDateString('en-CA',{month:'long'})} and you pay ${P[o].name} ${money(P[p].stake)}.${s.free?` You have ${s.free} free ${s.free===1?'day':'days'} banked first.`:''}${s.canWinBack?` ${s.aft} of 7 full days in a row wins the save back.`:''}`);
+  if(s.saveUsed)W.push(`<b>No saves left</b>One more miss and you pay ${P[o].name} ${money(P[p].stake)}.${s.free?` You have ${s.free} free ${s.free===1?'day':'days'} banked first.`:''}${s.canWinBack?` ${s.aft} of 7 full days in a row wins a save back.`:' You get a new save at the start of next month.'}`);
   if(h>=20&&!r.off&&!dailyDone(r)){const left=24-h,open=DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t);W.push(`<b>${left} ${left===1?'hour':'hours'} left today</b>Still open: ${open.join(', ')}.`)}
   const togo=s.need-s.wn,dl=7-((pd(t).getDay()+6)%7);
   if(togo>0&&dl-togo<=1)W.push(`<b>${togo} more ${togo===1?'workout':'workouts'} by Sunday</b>${dl} ${dl===1?'day':'days'} left this week.${s.pass&&togo===1?' Your gym pass covers it if you miss one.':''}`);
@@ -503,7 +521,7 @@ function board(S){
   const row=(l,x,y,low)=>{const wa=low?x<y:x>y,wb=low?y<x:y>x;return `<tr><td>${l}</td><td class="${wa?'win':''}">${x}</td><td class="${wb?'win':''}">${y}</td></tr>`};
   const bd=p=>`<div><span class="nm">${P[p].name}</span>${MILES.map(([m])=>`<span class="bd${S[p].best>=m?' on':''}" title="${m} days in a row">${m}</span>`).join('')}</div>`;
   return `<article class="card board"><h3>Scoreboard</h3><table class="sb"><thead><tr><th></th><th>Andreas</th><th>Parker</th></tr></thead><tbody>
-  ${row('Points',a.pts,b.pts)}${row('Day streak',a.streak,b.streak)}${row('Best streak',a.best,b.best)}${row('Full days',a.full,b.full)}${row('Workouts',a.wkAll,b.wkAll)}${row('Perfect weeks',a.perfN,b.perfN)}${row('Saves used',a.savesUsed,b.savesUsed,true)}${row('Free days banked',a.free,b.free)}${row('Gym passes banked',a.pass,b.pass)}
+  ${row('Points',a.pts,b.pts)}${row('Day streak',a.streak,b.streak)}${row('Best streak',a.best,b.best)}${row('Full days',a.full,b.full)}${row('Workouts',a.wkAll,b.wkAll)}${row('Perfect weeks',a.perfN,b.perfN)}${row('Saves left',a.bank,b.bank)}${row('Saves used',a.savesUsed,b.savesUsed,true)}${row('Free days banked',a.free,b.free)}${row('Gym passes banked',a.pass,b.pass)}
   </tbody></table><div class="bdg">${bd('andreas')}${bd('parker')}</div><p class="note">Team days, both full: ${a.team}. Each one is +5 for both of you.</p></article>`;
 }
 function lead(S){
@@ -524,24 +542,24 @@ function card(p,s,o){
     const sm=i.k==='workout'?s.wn+' of '+s.need+' this week':i.s;
     let h=`<button class="it${pop.id==='it-'+p+'-'+i.k&&Date.now()<pop.t?' pop':''}" id="it-${p}-${i.k}" data-p="${p}" data-k="${i.k}" style="--c:${i.c}" aria-pressed="${on}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${i.t}${sm?`<small>${sm}</small>`:''}</span></button>`;
     if(i.k==='cold'&&(on||can))h+=`<div class="chips">${COLD.map(([k,t])=>`<button class="chip" id="cold-${p}-${k}" data-p="${p}" data-cold="${k}" aria-pressed="${r.coldType===k}" ${can?'':'disabled'}>${t}</button>`).join('')}</div>`;
-    return h}).join('')+(can||r.off?`<button class="it offb" id="off-${p}" data-off="${p}" style="--c:var(--mut)" aria-pressed="${!!r.off}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>Day off<small>Holiday or a real reason. Not a miss and no save used, but your streak starts over.</small></span></button>`:'')+(r.off?`<input class="why-in" id="offwhy-${p}" data-offwhy="${p}" maxlength="60" placeholder="Why? e.g. Christmas" aria-label="Reason for the day off" value="${esc(r.offWhy||'')}" ${can?'':'disabled'}>`:'');
+    return h}).join('')+(can||r.off?`<button class="it offb" id="off-${p}" data-off="${p}" style="--c:var(--mut)" aria-pressed="${!!r.off}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${r.off?offLbl(r):'Not doing it '+(sel===t?'today':'this day')}<small>${r.off?'Tap to take it back':'Away from home, sick, or use a free day'}</small></span></button>`:'')+(r.off&&r.offType!=='skip'?`<input class="why-in" id="offwhy-${p}" data-offwhy="${p}" maxlength="60" placeholder="Why? e.g. Christmas" aria-label="Reason for the day off" value="${esc(r.offWhy||'')}" ${can?'':'disabled'}>`:'');
   const lm=s.misses[s.misses.length-1];
   const last=lm?`<div class="last">Last miss: ${esc(nice(lm.d))}, ${esc(lm.why)}${cov(lm)}</div>`:'';
   return `<article class="card me"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
   <div class="dayrow"><span class="day">${esc(label)}</span>${pick}</div>
-  <div class="items">${items}</div>${r.off?`<div class="done">${r.offOk===false?'Day off asked. Waiting on '+P[oth(p)].name+' to OK it.':'Day off'+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}${!r.off&&dailyDone(r)?`<div class="done">Daily three done${r.workout?' plus a workout':''}.</div>`:''}
-  ${warns(p,s)}<div class="facts"><div><b>${s.wn}/${s.need}</b><span class="lbl">workouts this week</span></div><div><b>${s.saveUsed?0:1}</b><span class="lbl">save left in ${pd(t).toLocaleDateString('en-CA',{month:'short'})}</span></div><div><b>${s.pts}</b><span class="lbl">points</span></div><div><b>${s.free}</b><span class="lbl">free ${s.free===1?'day':'days'}</span></div><div><b>${s.pass}</b><span class="lbl">gym ${s.pass===1?'pass':'passes'}</span></div><div><b>${s.best}</b><span class="lbl">best streak</span></div></div>${last}</article>`;
+  <div class="items">${items}</div>${r.off?`<div class="done">${r.offType==='skip'?'Free day used. Your streak keeps going.':r.offOk===false?offLbl(r)+' asked. Waiting on '+P[oth(p)].name+' to OK it.':offLbl(r)+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}${!r.off&&dailyDone(r)?`<div class="done">Daily three done${r.workout?' plus a workout':''}.</div>`:''}
+  ${warns(p,s)}<div class="facts"><div><b>${s.wn}/${s.need}</b><span class="lbl">workouts this week</span></div><div><b>${s.bank}</b><span class="lbl">${s.bank===1?'save':'saves'} left</span></div><div><b>${s.pts}</b><span class="lbl">points</span></div><div><b>${s.free}</b><span class="lbl">free ${s.free===1?'day':'days'}</span></div><div><b>${s.pass}</b><span class="lbl">gym ${s.pass===1?'pass':'passes'}</span></div><div><b>${s.best}</b><span class="lbl">best streak</span></div></div>${last}</article>`;
 }
 
 function mini(p,s,o){
   const t=today(),r=rec(p,t);
   const marks=ITEMS.map(i=>`<span class="mk${r[i.k]?' on':''}" style="--c:${i.c}"><i>${CHK}</i>${i.k==='cold'&&r.cold&&COLDS[r.coldType]?COLDS[r.coldType]:SHORT[i.k]}</span>`).join('');
-  const st=r.off?(r.offOk===false?'Asked for a day off today':'Day off today')+(r.offWhy?': '+esc(r.offWhy):''):dailyDone(r)?'Daily three done today'+(r.workout?' plus a workout':''):'Today so far';
+  const st=r.off?(r.offOk===false?'Asked: '+offLbl(r).toLowerCase()+' today':offLbl(r)+' today')+(r.offWhy?': '+esc(r.offWhy):''):dailyDone(r)?'Daily three done today'+(r.workout?' plus a workout':''):'Today so far';
   const at=r.at&&ITEMS.some(i=>r[i.k])?new Date(r.at):null;
   const when=at&&!isNaN(at)&&ds(at)===t?' · last logged '+at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
   return `<article class="card mini"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
   <div class="marks" role="img" aria-label="${ITEMS.map(i=>SHORT[i.k]+(r[i.k]?' done':' not yet')).join(', ')}">${marks}</div>
-  <div class="mmeta">${st}${when} · ${s.wn}/${s.need} workouts this week · ${s.saveUsed?'no save left':'1 save left'} · ${s.pts} points</div></article>`;
+  <div class="mmeta">${st}${when} · ${s.wn}/${s.need} workouts this week · ${s.bank} ${s.bank===1?'save':'saves'} left · ${s.pts} points</div></article>`;
 }
 
 const sd=s=>pd(s).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
@@ -555,7 +573,7 @@ function dayInfo(p,d,s){
   if(!inPact(d))return{r:{},pre:true,cls:'pre'+(d===t?' tod':''),tag:'',notes:[{t:d<cfg.start?'Before the start. The pact starts '+nice(cfg.start)+'.':'After the end.',mut:true}],text:d<cfg.start?'Before the start':'After the end'};
   const r=rec(p,d),ms=s.misses.filter(m=>m.d===d),of=s.offs.find(o=>o.d===d),fut=d>t,open=!fut&&d>=y,notes=[];
   const miss=ms.length?(ms.some(m=>!m.saved)?'miss':'saved'):'',full=!r.off&&dailyDone(r);
-  if(r.off){const why=of?of.why:(r.offWhy||'Day off');notes.push({t:why==='Day off'?'Day off':'Day off: '+why})}
+  if(r.off&&r.offType!=='skip'){notes.push({t:of?of.why:offLbl(r)})}
   for(const m of ms)notes.push({t:(m.wk?'':'Missed ')+m.why+cov(m),bad:!m.saved});
   for(const v of s.ev)if(v.d===d)notes.push({t:v.k+': '+v.w});
   if(!notes.length){
@@ -565,7 +583,7 @@ function dayInfo(p,d,s){
     else notes.push({t:(open?'In progress: ':'')+(done.length?done.join(', '):'nothing ticked yet'),mut:true});
   }
   const cv=ms.find(m=>m.cover);
-  const tag=miss==='miss'?'Miss':cv?(cv.cover==='free'?'Free day used':'Gym pass used'):miss?'Save used':r.off?'Day off':full?'Full day':fut?'Not yet':open?'In progress':'';
+  const tag=miss==='miss'?'Miss':cv?(cv.cover==='free'?'Free day used':'Gym pass used'):miss?'Save used':r.off?offLbl(r):full?'Full day':fut?'Not yet':open?'In progress':'';
   const cls=[fut?'fut':'',r.off?'off':full?'full':'',miss,d===t?'tod':''].filter(Boolean).join(' ');
   return{r,fut,open,miss,full,cls,tag,notes,text:notes.map(n=>n.t).join('. ')};
 }
@@ -669,14 +687,33 @@ function retry(){
   for(const id in f)push(id,f[id]);
 }
 
-let cfDo=null;
-function confirmIt(t,sub,yes,fn,bad){cfDo=fn;$('cf-t').textContent=t;$('cf-s').textContent=sub||'';const y=$('cf-y');y.textContent=yes;y.classList.toggle('bad',!!bad);$('cf').hidden=false;setTimeout(()=>y.focus({preventScroll:true}),30)}
-function cfClose(){$('cf').hidden=true;cfDo=null}
+let cfOpts=[];
+function choose(t,sub,opts,rw){cfOpts=opts;$('cf-t').textContent=t;$('cf-s').textContent=sub||'';
+  const m=$('cf-m');m.hidden=!rw;if(rw){m.textContent=rw.m;m.classList.toggle('sm',String(rw.m).length>2)}$('cf-k').textContent=rw?rw.k:'';$('cf-box').classList.toggle('rw',!!rw);
+  $('cf-b').innerHTML=opts.map((o,i)=>`<button class="${o.c||(i===0?'yes':'')}${o.bad?' bad':''}" data-cfi="${i}" ${o.dis?'disabled':''}>${esc(o.l)}${o.s?`<small>${esc(o.s)}</small>`:''}</button>`).join('')+(rw?'':'<button data-cfn="1">Cancel</button>');
+  $('cf').hidden=false;setTimeout(()=>{const b=$('cf-b').querySelector('button:not([disabled])');if(b)b.focus({preventScroll:true})},30)}
+function confirmIt(t,sub,yes,fn,bad){choose(t,sub,[{l:yes,fn,bad}])}
+function cfClose(){$('cf').hidden=true;cfOpts=[];setTimeout(showReward,250)}
+/* reward pop-ups: each reward shows once per phone */
+const RW={Badge:v=>({m:v.w.split(' ')[0],k:'Badge earned',t:v.w.split(',')[0],s:v.w.split(', ')[1]||''}),'Perfect week':v=>({m:'7/7',k:'Perfect week',t:'Perfect week',s:'All 7 days plus 4 workouts. +50 points.'}),
+  'Free day':v=>({m:'FREE',k:'Reward earned',t:'Free day',s:'Use it as a skip day, or it covers your next miss. Your streak keeps going.'}),
+  'Gym pass':v=>({m:'PASS',k:'Reward earned',t:'Gym pass',s:'2 perfect weeks in a row. It covers a week where you are 1 workout short.'}),
+  'Save back':v=>({m:'SAVE',k:'Save won back',t:'Save won back',s:'7 full days in a row after using it.'}),
+  Saves:v=>({m:v.n,k:'New month',t:'Save carried over',s:'You start the month with '+v.n+' saves banked.'})};
+function showReward(){
+  if(!who||!P[who]||!$('cf').hidden)return;
+  const key='pact-seen-'+who;let seen=null;try{seen=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  const evs=score(who).ev.filter(v=>RW[v.k]),ids=evs.map(v=>v.d+'|'+v.k);
+  if(!seen){try{localStorage.setItem(key,JSON.stringify(ids))}catch(e){}return}
+  const i=ids.findIndex(x=>!seen.includes(x));if(i<0)return;
+  seen.push(ids[i]);try{localStorage.setItem(key,JSON.stringify(seen))}catch(e){}
+  const r=RW[evs[i].k](evs[i]);choose(r.t,r.s,[{l:'Lock it in',fn:()=>{}}],{m:r.m,k:r.k});
+}
 const whenTxt=d=>d===today()?'today':d===add(today(),-1)?'yesterday':'on '+nice(d);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cf').hidden)cfClose()});
 document.addEventListener('click',e=>{
   if(!$('cf').hidden){
-    if(e.target.closest('[data-cfy]')){const f=cfDo;cfClose();if(f)f();return}
+    const ci=e.target.closest('[data-cfi]');if(ci){if(ci.disabled)return;const o=cfOpts[+ci.dataset.cfi];cfClose();if(o&&o.fn)o.fn();return}
     if(e.target.closest('[data-cfn]')||e.target===$('cf')){cfClose();return}
     return}
   const tb=e.target.closest('.tabs a');
@@ -697,9 +734,13 @@ document.addEventListener('click',e=>{
   const en=e.target.closest('[data-end]');
   if(en&&!en.disabled){const k=en.dataset.end==='andreas'?'endA':'endP';if(cfg[k])saveField(k,'');else if(armed('end|'+en.dataset.end))saveField(k,today());return}
   const of=e.target.closest('[data-off]');
-  if(of&&!of.disabled){const p=of.dataset.off,d=sel,was=rec(p,d).off,patch=was?{off:false,offWhy:'',offOk:false}:{off:true,offOk:false,offNo:false};
-    if(was)confirmIt('Take back the day off?','The normal rules apply '+whenTxt(d)+'.','Take it back',()=>save(p,d,patch),true);
-    else confirmIt('Ask for a day off '+whenTxt(d)+'?',P[oth(p)].name+' has to OK it. Not a miss and no save used, but your streak starts over.','Yes, ask for it',()=>save(p,d,patch));
+  if(of&&!of.disabled){const p=of.dataset.off,d=sel,r0=rec(p,d),o=P[oth(p)].name;
+    if(r0.off){confirmIt('Take back: '+offLbl(r0).toLowerCase()+'?','The normal rules apply '+whenTxt(d)+'.','Take it back',()=>save(p,d,{off:false,offType:'',offWhy:'',offOk:false}),true)}
+    else{const fr=score(p).free,base={off:true,offNo:false,offWhy:''};
+      choose('Not doing it '+whenTxt(d)+'?','Pick why.',[
+        {l:'Away from home',s:o+' OKs it. Not a miss, no save used. Streak starts over.',c:'opt',fn:()=>save(p,d,{...base,offType:'away',offOk:false})},
+        {l:'Sick',s:o+' OKs it. Not a miss, no save used. Streak starts over.',c:'opt',fn:()=>save(p,d,{...base,offType:'sick',offOk:false})},
+        {l:'Use a free day',s:fr?fr+' banked. No OK needed and your streak keeps going.':'None yet. You earn one every 30 days in a row.',c:'opt',dis:!fr,fn:()=>save(p,d,{...base,offType:'skip',offOk:true})}])}
     return}
   const ap=e.target.closest('[data-appr]');
   if(ap&&!ap.disabled){const[p,d,yes]=ap.dataset.appr.split('|');if(yes==='1')save(p,d,{offOk:true},false);else if(armed('no|'+p+'|'+d))save(p,d,{off:false,offNo:true,offOk:false},false);return}
@@ -764,7 +805,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='11';
+const VER='12';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
