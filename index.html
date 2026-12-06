@@ -31,6 +31,7 @@ html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.01em;line-height:1.1;margin:0}
 button,input{font-family:inherit}
+button,.tabs a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .wrap{max-width:1000px;margin:0 auto;padding-left:var(--padx);padding-right:var(--padx)}
 
 /* header */
@@ -49,7 +50,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 #who-l{flex:1 0 100%;font-size:14px;color:var(--ink)}
 #who-l:empty{display:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--card)}
-.seg button{border:0;background:none;color:var(--mut);font:600 13px Inter,sans-serif;padding:0 14px;border-radius:999px;min-height:40px;cursor:pointer;white-space:nowrap}
+.seg button{border:0;background:none;color:var(--mut);font:600 13px Inter,sans-serif;padding:0 14px;border-radius:999px;min-height:44px;cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:#2a261f;color:var(--ink)}
 #who.ask button{color:var(--ink)}
 .sync{font-size:12px;color:var(--mut);flex:1;text-align:right}
@@ -72,8 +73,15 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .dayrow .seg button{min-height:44px;margin:-6px 0}
 .dayrow .seg{border:0;background:none;padding:0}
 .items{display:grid;gap:8px}
-.it{transition:border-color .15s,background .15s;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;font:500 16px/1.3 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.it{transition:border-color .15s,background .15s,transform .1s;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;font:500 16px/1.3 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .it:active:not(:disabled){background:#151412}
+.chip,.seg button,.nb,.dc,.wr{transition:transform .1s}
+@media(prefers-reduced-motion:no-preference){
+  .it:active:not(:disabled),.wr:active:not(:disabled){transform:scale(.98)}
+  .chip:active:not(:disabled),.seg button:active,.nb:active,button.dc:active{transform:scale(.96)}
+  .it.pop .box{animation:pop .3s ease-out}
+}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 .it:disabled{cursor:default;opacity:.6}
 .it:focus-visible,.seg button:focus-visible,.chip:focus-visible,.cal button:focus-visible,.cal a:focus-visible,.tabs a:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .box{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #3a362e;display:grid;place-items:center;color:#0a0a0b}
@@ -97,6 +105,8 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .facts b{display:block;font:700 22px/1.2 'Playfair Display',Georgia,serif}
 .last{font-size:13px;color:var(--mut);margin-top:10px}
 .ask{font-size:15px;color:var(--ink);margin:0}
+.lead{margin:0;font-size:14px;color:var(--mut)}
+.lead b{color:var(--ink);font-weight:600}
 
 /* his card */
 .mini .ch h2{font-size:22px;margin-bottom:6px}
@@ -205,15 +215,16 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
   main{padding-top:24px}
   .cards.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
   .cards.pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-  .cards.pick .ask{grid-column:1/-1}
+  .cards.pick .ask,.cards .lead,.cards .req{grid-column:1/-1}
   .card{padding:22px}
   .calg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}.lst{margin-top:0}.dc{min-height:76px;padding:6px}.cbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
   .rules{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px}
 }
-@media(prefers-reduced-motion:reduce){.it{transition:none}}
-.req{border:1px solid #6e5a35;background:#17140e;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+@media(prefers-reduced-motion:reduce){.it,.chip,.seg button,.nb,.dc,.wr{transition:none}}
+.req{border:1px solid #6e5a35;background:#17140e;border-radius:16px;padding:14px 16px}
 .req p{margin:0 0 10px}
 .reqb{display:flex;gap:8px;flex-wrap:wrap}
+.reqb .chip{padding:6px 18px}
 </style>
 </head>
 <body>
@@ -274,7 +285,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 6</p>
+          <p class="note" id="ver">Version 7</p>
         </div>
       </div>
     </div>
@@ -305,38 +316,47 @@ const monday=s=>{const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return 
 let cfg={start:'2026-12-07',endA:'',endP:''};
 const endD=()=>cfg.endA&&cfg.endP?(cfg.endA>cfg.endP?cfg.endA:cfg.endP):'';
 let days={};
-let db=null;
+let db=null,down=false;
+let failed={};          /* writes the server turned down, kept on screen and retried */
+let conn='wait';        /* wait | slow | live | cache | pend | err */
+let arm='',armT=0;      /* two-tap confirm */
+let pop={id:'',t:0};    /* the tick that just went on */
+let dayT=today();
 let who=null;try{who=localStorage.getItem('pact-who')}catch(e){}
 let sel=today();
 let calV='month',calP=null,calD=today(),listAll=false;
 
-const rec=(p,d)=>days[p+'_'+d]||{};
-const editable=d=>d>=cfg.start&&d<=today()&&d>=add(today(),-1);
+const rec=(p,d)=>{const id=p+'_'+d,f=failed[id];return f?{...(days[id]||{}),...f}:(days[id]||{})};
+const editable=d=>!down&&d>=cfg.start&&d<=today()&&d>=add(today(),-1)&&!(endD()&&d>endD());
+function armed(k){clearTimeout(armT);if(arm===k){arm='';return true}arm=k;armT=setTimeout(()=>{arm='';render()},4000);render();return false}
+function setH(el,h){if(el._h===h)return false;el.innerHTML=h;el._h=h;return true}
 const lastDay=()=>{const t=today();return endD()&&endD()<t?endD():t};
 const dailyDone=r=>DAILY.every(k=>r[k]);
 
 function score(p){
-  const misses=[],offs=[];let full=0;const t=today(),y=add(t,-1),end=lastDay();
+  const misses=[],offs=[];let full=0;const t=today(),y=add(t,-1),end=lastDay(),e=endD();
   for(let d=cfg.start;d<=end;d=add(d,1)){
     const r=rec(p,d);
     if(r.off){offs.push({d,why:r.offWhy||'Day off'});continue}
     if(dailyDone(r))full++;
-    else if(d<y){const m=DAILY.filter(k=>!r[k]);misses.push({d,why:m.map(k=>ITEMS.find(i=>i.k===k).t).join(', ')})}
+    else if(d<y&&!(e&&d>=e)){const m=DAILY.filter(k=>!r[k]);misses.push({d,why:m.map(k=>ITEMS.find(i=>i.k===k).t).join(', ')})}
   }
   for(let w=monday(cfg.start);w<=end;w=add(w,7)){
     const sun=add(w,6);let n=0,avail=0;
     for(let i=0;i<7;i++){const d=add(w,i);if(d<cfg.start||(endD()&&d>endD()))continue;if(rec(p,d).off&&!rec(p,d).workout)continue;avail++;if(rec(p,d).workout)n++}
     const need=Math.min(4,avail);
-    if(sun<y&&n<need)misses.push({d:sun,why:'Only '+n+' of '+need+' workouts that week',wk:true});
+    if(sun<y&&n<need&&!(e&&sun>=e))misses.push({d:sun,why:'Only '+n+' of '+need+' workouts that week',wk:true});
   }
   misses.sort((a,b)=>a.d<b.d?-1:1);
   let streak=0;
   const ok=r=>dailyDone(r)&&!r.off;
   for(let d=ok(rec(p,t))?t:y;d>=cfg.start;d=add(d,-1)){if(ok(rec(p,d)))streak++;else break}
-  const wk=monday(t);let wn=0;for(let i=0;i<7;i++)if(rec(p,add(wk,i)).workout)wn++;
+  const wk=monday(t);let wn=0,wa=0;
+  for(let i=0;i<7;i++){const d=add(wk,i);if(d<cfg.start||(e&&d>e))continue;const r=rec(p,d);if(r.off&&!r.workout)continue;wa++;if(r.workout)wn++}
+  const need=wa?Math.min(4,wa):4;
   const used={};let out=null;
   for(const m of misses){const k=m.d.slice(0,7);if(!used[k]){used[k]=1;m.saved=true}else if(!out)out=m.d}
-  return{misses,offs,full,streak,wn,out,saveUsed:!!used[t.slice(0,7)]};
+  return{misses,offs,full,streak,wn,need,out,saveUsed:!!used[t.slice(0,7)]};
 }
 
 const CHK='<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -353,10 +373,11 @@ function setTab(v,push){
 
 function render(){
   const t=today();
-  const n=Math.floor((pd(t)-pd(cfg.start))/864e5)+1;
+  if(t!==dayT){sel=t;if(calD===dayT)calD=t;dayT=t}
+  const n=Math.round((pd(t)-pd(cfg.start))/864e5)+1;
   $('dayN').textContent=n>0?'Day '+n:'Starts';
   $('since').textContent=n>0?'since '+pd(cfg.start).toLocaleDateString('en-CA',{month:'short',day:'numeric'}):nice(cfg.start);
-  for(const b of document.querySelectorAll('#who button'))b.setAttribute('aria-pressed',b.dataset.p===who);
+  for(const b of document.querySelectorAll('#who button')){b.setAttribute('aria-pressed',b.dataset.p===who);b.textContent=arm==='who|'+b.dataset.p?'Tap again to switch':"I'm "+P[b.dataset.p].name}
   $('who-l').textContent=who?'':'Who are you? Tap your name once on each phone.';
   $('who').classList.toggle('ask',!who);
   if(!editable(sel))sel=editable(t)?t:sel;
@@ -365,14 +386,14 @@ function render(){
   const ae=document.activeElement,keep=ae&&ae.id&&$('cards').contains(ae)?{id:ae.id,v:ae.matches('input')?ae.value:null,s:ae.matches('input')?ae.selectionStart:0}:null;
   const C=$('cards');
   C.className='cards '+(who?'two':'pick');
-  C.innerHTML=asks()+(who&&P[who]?card(who,S[who],S[oth(who)])+mini(oth(who),S[oth(who)],S[who]):Object.keys(P).map(p=>mini(p,S[p],S[oth(p)])).join(''));
-  if(keep){const el=$(keep.id);if(el){if(keep.v!==null&&!el.disabled){el.value=keep.v}el.focus({preventScroll:true});if(keep.v!==null){try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
+  const ch=setH(C,lead(S)+asks()+(who&&P[who]?card(who,S[who],S[oth(who)])+mini(oth(who),S[oth(who)],S[who]):Object.keys(P).map(p=>mini(p,S[p],S[oth(p)])).join('')));
+  if(ch&&keep){const el=$(keep.id);if(el){if(keep.v!==null&&!el.disabled){el.value=keep.v}el.focus({preventScroll:true});if(keep.v!==null){try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
   const kc=ae&&ae.id&&$('cals').contains(ae)?ae.id:null;
-  $('cals').innerHTML=calendar(S);
-  if(kc){const el=$(kc);if(el)el.focus({preventScroll:true})}
+  const cc=setH($('cals'),calendar(S));
+  if(cc&&kc){const el=$(kc);if(el)el.focus({preventScroll:true})}
   $('s-start').textContent=(today()<cfg.start?'Starts ':'Started ')+nice(cfg.start)+'. Locked in.';
   const e=endD();
-  $('endbox').innerHTML=Object.keys(P).map(p=>{const a=cfg[p==='andreas'?'endA':'endP'];return `<button class="chip" data-end="${p}" aria-pressed="${!!a}" ${p===who&&!e?'':'disabled'}>${a?P[p].name+' agreed to end':P[p].name+': agree to end'}</button>`}).join('');
+  setH($('endbox'),Object.keys(P).map(p=>{const a=cfg[p==='andreas'?'endA':'endP'];return `<button class="chip" data-end="${p}" aria-pressed="${!!a}" ${p===who&&!e&&!down?'':'disabled'}>${a?P[p].name+' agreed to end':arm==='end|'+p?'Tap again to confirm':P[p].name+': agree to end'}</button>`}).join(''));
   $('endmsg').textContent=e?'Ended '+nice(e)+' by agreement. Nobody pays.':(cfg.endA||cfg.endP)?'One of you agreed. Waiting on the other; tap again to take it back.':who?'Still on.':'Still on. Pick your name on the Today tab to change anything here.';
   if(e){$('dayN').textContent='Ended';$('since').textContent=nice(e)}
 }
@@ -380,7 +401,7 @@ function render(){
 function tagOf(p,s,o){
   const other=p==='andreas'?'parker':'andreas';
   if(s.out&&(!o.out||s.out<o.out))return `<span class="tag out">Out ${esc(pd(s.out).toLocaleDateString('en-CA',{month:'short',day:'numeric'}))}, owes ${P[other].name} ${money(P[p].stake)}</span>`;
-  if(s.out)return `<span class="tag out">${s.out===o.out?'Both out the same day':'Out after '+P[other].name}</span>`;
+  if(s.out&&s.out===o.out)return `<span class="tag out">Both out the same day</span>`;
   if(o.out)return `<span class="tag ok">Wins ${money(P[other].stake)}</span>`;
   if(endD())return `<span class="tag ok">Finished, nobody pays</span>`;
   return `<span class="tag">${money(P[p].stake)} on the line</span>`;
@@ -390,18 +411,24 @@ const oth=p=>p==='andreas'?'parker':'andreas';
 function asks(){
   if(!who)return '';const o=oth(who),L=[];
   for(let d=cfg.start;d<=today();d=add(d,1)){const r=rec(o,d);if(r.off&&r.offOk===false)L.push({d,w:r.offWhy})}
-  return L.map(x=>`<div class="req"><p><b>${P[o].name} wants a day off</b> on ${esc(nice(x.d))}${x.w?': '+esc(x.w):''}. Not a miss, no save used.</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">Say no</button></div></div>`).join('');
+  return L.map(x=>`<div class="req"><p><b>${P[o].name} wants a day off</b> on ${esc(nice(x.d))}${x.w?': '+esc(x.w):''}. Not a miss, no save used.</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">${arm==='no|'+o+'|'+x.d?'Tap again to say no':'Say no'}</button></div></div>`).join('');
+}
+function lead(S){
+  if(!who||!P[who]||today()<cfg.start||endD()||S.andreas.out||S.parker.out)return '';
+  const o=oth(who),a=S[who].streak,b=S[o].streak;
+  if(!a&&!b)return '';
+  return `<p class="lead">${a>b?`<b>You're ahead.</b> ${a} day streak to ${P[o].name}'s ${b}.`:a<b?`<b>${P[o].name} is ahead.</b> ${b} day streak to your ${a}.`:`<b>Level.</b> ${a} day streak each.`}</p>`;
 }
 function card(p,s,o){
   const me=p===who,t=today(),y=add(t,-1);
   const r=rec(p,sel),can=me&&editable(sel)&&!!who;
   const both=editable(t)&&editable(y);
-  const label=t<cfg.start?'Starts '+nice(cfg.start):both?nice(sel):(sel===t?'Today, ':sel===y?'Yesterday, ':'')+nice(sel)+(!can?' · locked':'');
+  const label=t<cfg.start?'Starts '+nice(cfg.start):both?(sel===y?'Yesterday, '+sd(sel):nice(sel)):(sel===t?'Today, ':sel===y?'Yesterday, ':'')+nice(sel)+(!can?' · locked':'');
   const pick=both?`<div class="seg" role="group" aria-label="Which day"><button id="day-t" data-day="t" aria-pressed="${sel===t}">Today</button><button id="day-y" data-day="y" aria-pressed="${sel===y}">Yesterday</button></div>`:'';
   const items=ITEMS.map(i=>{
     const on=!!r[i.k];
-    const sm=i.k==='workout'?s.wn+' of 4 this week':i.s;
-    let h=`<button class="it" id="it-${p}-${i.k}" data-p="${p}" data-k="${i.k}" style="--c:${i.c}" aria-pressed="${on}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${i.t}${sm?`<small>${sm}</small>`:''}</span></button>`;
+    const sm=i.k==='workout'?s.wn+' of '+s.need+' this week':i.s;
+    let h=`<button class="it${pop.id==='it-'+p+'-'+i.k&&Date.now()<pop.t?' pop':''}" id="it-${p}-${i.k}" data-p="${p}" data-k="${i.k}" style="--c:${i.c}" aria-pressed="${on}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${i.t}${sm?`<small>${sm}</small>`:''}</span></button>`;
     if(i.k==='cold'&&(on||can))h+=`<div class="chips">${COLD.map(([k,t])=>`<button class="chip" id="cold-${p}-${k}" data-p="${p}" data-cold="${k}" aria-pressed="${r.coldType===k}" ${can?'':'disabled'}>${t}</button>`).join('')}</div>`;
     return h}).join('')+(can||r.off?`<button class="it offb" id="off-${p}" data-off="${p}" style="--c:var(--mut)" aria-pressed="${!!r.off}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>Day off<small>Holiday or a real reason. Not a miss and no save used, but your streak starts over.</small></span></button>`:'')+(r.off?`<input class="why-in" id="offwhy-${p}" data-offwhy="${p}" maxlength="60" placeholder="Why? e.g. Christmas" aria-label="Reason for the day off" value="${esc(r.offWhy||'')}" ${can?'':'disabled'}>`:'');
   const lm=s.misses[s.misses.length-1];
@@ -409,16 +436,18 @@ function card(p,s,o){
   return `<article class="card me"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
   <div class="dayrow"><span class="day">${esc(label)}</span>${pick}</div>
   <div class="items">${items}</div>${r.off?`<div class="done">${r.offOk===false?'Day off asked. Waiting on '+P[oth(p)].name+' to OK it.':'Day off'+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}${!r.off&&dailyDone(r)?`<div class="done">Daily three done${r.workout?' plus a workout':''}.</div>`:''}
-  <div class="facts"><div><b>${s.wn}/4</b><span class="lbl">workouts this week</span></div><div><b>${s.saveUsed?0:1}</b><span class="lbl">save left in ${pd(t).toLocaleDateString('en-CA',{month:'short'})}</span></div></div>${last}</article>`;
+  <div class="facts"><div><b>${s.wn}/${s.need}</b><span class="lbl">workouts this week</span></div><div><b>${s.saveUsed?0:1}</b><span class="lbl">save left in ${pd(t).toLocaleDateString('en-CA',{month:'short'})}</span></div></div>${last}</article>`;
 }
 
 function mini(p,s,o){
   const t=today(),r=rec(p,t);
   const marks=ITEMS.map(i=>`<span class="mk${r[i.k]?' on':''}" style="--c:${i.c}"><i>${CHK}</i>${i.k==='cold'&&r.cold&&COLDS[r.coldType]?COLDS[r.coldType]:SHORT[i.k]}</span>`).join('');
   const st=r.off?(r.offOk===false?'Asked for a day off today':'Day off today')+(r.offWhy?': '+esc(r.offWhy):''):dailyDone(r)?'Daily three done today'+(r.workout?' plus a workout':''):'Today so far';
+  const at=r.at&&ITEMS.some(i=>r[i.k])?new Date(r.at):null;
+  const when=at&&!isNaN(at)&&ds(at)===t?' · last logged '+at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
   return `<article class="card mini"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
   <div class="marks" role="img" aria-label="${ITEMS.map(i=>SHORT[i.k]+(r[i.k]?' done':' not yet')).join(', ')}">${marks}</div>
-  <div class="mmeta">${st} · ${s.wn}/4 workouts this week · ${s.saveUsed?'no save left':'1 save left'}</div></article>`;
+  <div class="mmeta">${st}${when} · ${s.wn}/${s.need} workouts this week · ${s.saveUsed?'no save left':'1 save left'}</div></article>`;
 }
 
 const sd=s=>pd(s).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
@@ -511,17 +540,37 @@ function calendar(S){
   <div class="lst"><h3>Misses, saves and days off</h3><div class="chips lf" role="group" aria-label="Which month"><button class="chip" id="lf-m" data-lf="m" aria-pressed="${!listAll}">${esc(ml)}</button><button class="chip" id="lf-all" data-lf="all" aria-pressed="${listAll}">All</button></div>${log(s,listAll?'':m)}</div>
   </div></div>`;
 }
-function setSync(t,err){const e=$('sync');e.textContent=t;e.classList.toggle('err',!!err)}
-
-async function save(p,d,r){
-  const id=p+'_'+d;r.at=new Date().toISOString();days[id]=r;render();
-  if(!db){try{localStorage.setItem('pact-days',JSON.stringify(days))}catch(e){}return}
-  try{await db.doc('days/'+id).set(r);setSync('Saved')}catch(e){setSync('Not saved, try again',true)}
+function setSync(t,err){const e=$('sync');if(e.textContent!==t)e.textContent=t;e.classList.toggle('err',!!err)}
+function status(){
+  if(down)return setSync('No connection. Reopen when you are back online.',true);
+  if(!db)return setSync('Saved on this phone only',true);
+  if(Object.keys(failed).length)return setSync('Not saved yet. Trying again.',true);
+  if(conn==='err')return setSync('Connection lost. Trying again.',true);
+  if(conn==='slow')return setSync('Still connecting…',true);
+  if(conn==='wait')return setSync('Connecting…');
+  if(conn==='pend')return setSync(navigator.onLine===false?'Offline. Sends when you are back.':'Saving…');
+  if(conn==='cache')return setSync(navigator.onLine===false?'Offline. Showing the last saved.':'Connecting…');
+  setSync('Live, synced for both');
 }
-async function saveCfg(){
+
+/* Writes send only the fields that changed (merge), so one phone never wipes the other's change. */
+function save(p,d,patch,mine){
+  const id=p+'_'+d;
+  if(mine!==false)patch.at=new Date().toISOString();
+  days[id]={...(days[id]||{}),...patch};
+  if(failed[id]){for(const k in patch)delete failed[id][k];if(!Object.keys(failed[id]).length)delete failed[id]}
   render();
-  if(!db){try{localStorage.setItem('pact-cfg',JSON.stringify(cfg))}catch(e){}return}
-  try{await db.doc('config/main').set(cfg);setSync('Settings saved')}catch(e){setSync('Settings not saved',true)}
+  if(!db){try{localStorage.setItem('pact-days',JSON.stringify(days))}catch(e){}return}
+  push(id,patch);
+}
+function push(id,patch){
+  let w;try{w=db.doc('days/'+id).set(patch,{merge:true})}catch(e){w=Promise.reject(e)}
+  w.then(status,()=>{failed[id]={...patch,...(failed[id]||{})};status();render();clearTimeout(retryT);retryT=setTimeout(retry,8000)});
+}
+let retryT=0;
+function retry(){
+  if(!db)return;const f=failed;failed={};
+  for(const id in f)push(id,f[id]);
 }
 
 document.addEventListener('click',e=>{
@@ -530,17 +579,17 @@ document.addEventListener('click',e=>{
   const dy=e.target.closest('[data-day]');
   if(dy){sel=dy.dataset.day==='y'?add(today(),-1):today();render();return}
   const w=e.target.closest('#who button');
-  if(w){who=w.dataset.p;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();return}
+  if(w){const np=w.dataset.p;if(np===who)return;if(who&&!armed('who|'+np))return;who=np;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();return}
   const it=e.target.closest('.it[data-k]');
-  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,r={...rec(p,sel)};r[k]=!r[k];if(k==='cold'&&!r[k])delete r.coldType;save(p,sel,r);return}
+  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,on=!rec(p,sel)[k],r={[k]:on};if(k==='cold'&&!on)r.coldType='';pop=on?{id:it.id,t:Date.now()+450}:{id:'',t:0};save(p,sel,r);return}
   const ch=e.target.closest('[data-cold]');
-  if(ch&&!ch.disabled){const p=ch.dataset.p,r={...rec(p,sel)};const k=ch.dataset.cold;if(r.coldType===k){delete r.coldType}else{r.coldType=k;r.cold=true}save(p,sel,r);return}
+  if(ch&&!ch.disabled){const p=ch.dataset.p,k=ch.dataset.cold;save(p,sel,rec(p,sel).coldType===k?{coldType:''}:{coldType:k,cold:true});return}
   const en=e.target.closest('[data-end]');
-  if(en&&!en.disabled){const k=en.dataset.end==='andreas'?'endA':'endP';saveField(k,cfg[k]?'':today());return}
+  if(en&&!en.disabled){const k=en.dataset.end==='andreas'?'endA':'endP';if(cfg[k])saveField(k,'');else if(armed('end|'+en.dataset.end))saveField(k,today());return}
   const of=e.target.closest('[data-off]');
-  if(of&&!of.disabled){const p=of.dataset.off,r={...rec(p,sel)};r.off=!r.off;if(r.off){r.offOk=false;delete r.offNo}else{delete r.offWhy;delete r.offOk}save(p,sel,r);return}
+  if(of&&!of.disabled){const p=of.dataset.off;save(p,sel,rec(p,sel).off?{off:false,offWhy:'',offOk:false}:{off:true,offOk:false,offNo:false});return}
   const ap=e.target.closest('[data-appr]');
-  if(ap&&!ap.disabled){const[p,d,yes]=ap.dataset.appr.split('|'),r={...rec(p,d)};if(yes==='1'){r.offOk=true}else{r.off=false;r.offNo=true;delete r.offOk}save(p,d,r);return}
+  if(ap&&!ap.disabled){const[p,d,yes]=ap.dataset.appr.split('|');if(yes==='1')save(p,d,{offOk:true},false);else if(armed('no|'+p+'|'+d))save(p,d,{off:false,offNo:true,offOk:false},false);return}
   const cv=e.target.closest('[data-cv]');
   if(cv){calV=cv.dataset.cv;render();return}
   const cp=e.target.closest('[data-cp]');
@@ -558,28 +607,51 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-sel]');
   if(c&&!c.disabled){const d=c.dataset.sel;calD=d;calV='day';if(calWho()===who&&editable(d))sel=d;render()}
 });
-document.addEventListener('change',e=>{const w=e.target.closest('[data-offwhy]');if(w&&!w.disabled){const p=w.dataset.offwhy,r={...rec(p,sel)};r.offWhy=w.value.trim().slice(0,60);r.offOk=false;save(p,sel,r)}});
+/* the reason saves when the box loses focus; a changed reason needs a fresh OK. Deferred so a tap on a tick right after typing still lands. */
+document.addEventListener('change',e=>{const w=e.target.closest('[data-offwhy]');if(!w||w.disabled)return;const p=w.dataset.offwhy,d=sel,v=w.value.trim().slice(0,60);setTimeout(()=>{const r=rec(p,d);if(r.off&&v!==(r.offWhy||''))save(p,d,{offWhy:v,offOk:false})},60)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-offwhy]'))e.target.blur()});
+document.addEventListener('touchstart',()=>{},{passive:true});
 
-async function saveField(k,v){cfg[k]=v;render();
+function saveField(k,v){cfg[k]=v;render();
   if(!db){try{localStorage.setItem('pact-cfg',JSON.stringify(cfg))}catch(e){}return}
-  try{await db.doc('config/main').update({[k]:v});setSync('Saved')}catch(e){try{await db.doc('config/main').set(cfg);setSync('Saved')}catch(x){setSync('Not saved, try again',true)}}}
+  let w;try{w=db.doc('config/main').set({[k]:v},{merge:true})}catch(e){w=Promise.reject(e)}
+  w.then(status,()=>setSync('Not saved. Tap it again.',true));}
 
 const docsOf=s=>{const l=s?.docs??(Array.isArray(s)?s:[]);return l.map(d=>({id:d.id??String(d.path||'').split('/').pop(),data:typeof d.data==='function'?d.data():(d.data??{})}))};
 const dataOf=s=>!s?null:typeof s.data==='function'?s.data():(s.exists===false?null:(s.data??null));
 
 function local(){try{days=JSON.parse(localStorage.getItem('pact-days')||'{}');const c=JSON.parse(localStorage.getItem('pact-cfg')||'null');if(c)cfg={...cfg,...c}}catch(e){}render()}
 
+let un=[],subT=0,subMs=5000,slowT=0;
+function listen(){
+  for(const u of un){try{u()}catch(e){}}un=[];
+  const fail=()=>{conn='err';status();clearTimeout(subT);subT=setTimeout(listen,subMs);subMs=Math.min(subMs*2,60000)};
+  try{
+    un.push(db.collection('days').onSnapshot({includeMetadataChanges:true},s=>{
+      clearTimeout(slowT);subMs=5000;
+      const m={};for(const d of docsOf(s))m[d.id]=d.data;days=m;
+      const md=s.metadata||{};conn=md.hasPendingWrites?'pend':md.fromCache?'cache':'live';
+      status();render()},fail));
+    un.push(db.doc('config/main').onSnapshot(s=>{
+      const c=dataOf(s);if(!c)return;
+      if(/^\d{4}-\d\d-\d\d$/.test(c.start||''))cfg.start=c.start;
+      for(const k of['endA','endP'])if(k in c)cfg[k]=/^\d{4}-\d\d-\d\d$/.test(c[k]||'')?c[k]:'';
+      render()},fail));
+  }catch(e){fail()}
+}
 async function boot(){
-  render();
-  const timer=setTimeout(()=>setSync('Still connecting…',true),10000);
-  try{if(window.firebase&&window.LOCKIN_FB&&window.LOCKIN_FB.projectId){if(!firebase.apps.length)firebase.initializeApp(window.LOCKIN_FB);db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true})}catch(x){}}}catch(e){db=null}
-  if(!db){clearTimeout(timer);setSync('Offline: ticks saved on this phone only',true);local();return}
-  db.collection('days').onSnapshot(s=>{clearTimeout(timer);const m={};for(const d of docsOf(s))m[d.id]=d.data;days=m;setSync('Live, synced for both');render()},()=>setSync('Could not load check-ins',true));
-  db.doc('config/main').onSnapshot(s=>{const c=dataOf(s);if(c)cfg={...cfg,...c};render()},()=>{});
+  render();status();
+  const want=!!(window.LOCKIN_FB&&window.LOCKIN_FB.projectId);
+  try{if(window.firebase&&want){if(!firebase.apps.length)firebase.initializeApp(window.LOCKIN_FB);db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true})}catch(x){}}}catch(e){db=null}
+  if(!db){
+    if(want){down=true;status();render();return}   /* the sync code did not load: lock ticks so none get lost */
+    status();local();return}
+  slowT=setTimeout(()=>{if(conn==='wait'){conn='slow';status()}},10000);
+  listen();
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='6';
+const VER='7';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
@@ -589,10 +661,21 @@ function checkVer(){
     location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
   }).catch(()=>{});
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkVer();render()}});
+let hidAt=0;
+function wake(){
+  const away=hidAt?Date.now()-hidAt:0;hidAt=0;
+  if(down&&navigator.onLine!==false){location.reload();return}
+  if(away>3e5&&!(document.activeElement&&document.activeElement.matches('input')))sel=today();
+  if(db&&away>6e4){try{db.disableNetwork().then(()=>db.enableNetwork()).catch(()=>{})}catch(e){}}   /* fresh connection after a long sleep */
+  checkVer();retry();render();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();else hidAt=Date.now()});
+window.addEventListener('pageshow',e=>{if(e.persisted)wake()});
+window.addEventListener('online',()=>{if(down){location.reload();return}retry();status()});
+window.addEventListener('offline',status);
 checkVer();
 boot();
-setInterval(()=>{if(document.visibilityState==='visible'&&!(document.activeElement&&document.activeElement.matches('input')))render()},60000);
+setInterval(()=>{if(document.visibilityState!=='visible')return;retry();if(!(document.activeElement&&document.activeElement.matches('input')))render()},60000);
 }
 </script>
 </body>
