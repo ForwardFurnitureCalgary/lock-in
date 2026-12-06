@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lock In">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-gold-180.png">
+<link rel="icon" type="image/png" href="icon-gold-192.png">
 <link rel="manifest" href="manifest.json">
 <meta property="og:title" content="Lock In">
-<meta property="og:image" content="thumb.png">
+<meta property="og:image" content="thumb.png?v=9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -319,7 +319,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 8</p>
+          <p class="note" id="ver">Version 9</p>
         </div>
       </div>
     </div>
@@ -737,7 +737,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='8';
+const VER='9';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
