@@ -329,7 +329,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 10</p>
+          <p class="note" id="ver">Version 11</p>
         </div>
       </div>
     </div>
@@ -499,7 +499,6 @@ function warns(p,s){
   return W.map(w=>`<div class="warn">${w}</div>`).join('');
 }
 function board(S){
-  if(today()<cfg.start)return '';
   const a=S.andreas,b=S.parker;
   const row=(l,x,y,low)=>{const wa=low?x<y:x>y,wb=low?y<x:y>x;return `<tr><td>${l}</td><td class="${wa?'win':''}">${x}</td><td class="${wb?'win':''}">${y}</td></tr>`};
   const bd=p=>`<div><span class="nm">${P[p].name}</span>${MILES.map(([m])=>`<span class="bd${S[p].best>=m?' on':''}" title="${m} days in a row">${m}</span>`).join('')}</div>`;
@@ -765,7 +764,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='10';
+const VER='11';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
