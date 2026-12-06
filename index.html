@@ -274,6 +274,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
+          <p class="note" id="ver">Version 6</p>
         </div>
       </div>
     </div>
@@ -578,6 +579,18 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
+const VER='6';
+function checkVer(){
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    const v=String(j.v||'');if(!v||v===VER)return;
+    let tried='';try{tried=sessionStorage.getItem('lockin-tried')||''}catch(e){}
+    if(tried===v)return;
+    try{sessionStorage.setItem('lockin-tried',v)}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+  }).catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkVer();render()}});
+checkVer();
 boot();
 setInterval(()=>{if(document.visibilityState==='visible'&&!(document.activeElement&&document.activeElement.matches('input')))render()},60000);
 }
