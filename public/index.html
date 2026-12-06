@@ -244,6 +244,16 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
 .bd{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #3a362e;color:#4a463e;font:700 14px 'Playfair Display',Georgia,serif}
 .bd.on{border-color:var(--sun);color:var(--sun);background:var(--sun2)}
 .board .note{font-size:12px;color:var(--mut);margin:10px 0 0}
+/* confirm pop-up */
+.cf{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+.cf[hidden]{display:none}
+.cfb{width:min(440px,100%);background:#141310;border:1px solid #4a3d24;border-radius:22px;padding:22px 18px 16px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.cfb h4{margin:0;font:700 22px/1.25 'Playfair Display',Georgia,serif;color:var(--ink)}
+.cfb p{margin:6px 0 0;color:var(--mut);font-size:15px}
+.cfbt{display:grid;gap:10px;margin-top:18px}
+.cfbt button{min-height:54px;border-radius:14px;font:600 17px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cfbt .yes{background:var(--sun);border-color:var(--sun);color:#0a0a0b}
+.cfbt .yes.bad{background:#2a1211;border-color:var(--bad);color:#ff8f88}
 .req{border:1px solid #6e5a35;background:#17140e;border-radius:16px;padding:14px 16px}
 .req p{margin:0 0 10px}
 .reqb{display:flex;gap:8px;flex-wrap:wrap}
@@ -319,13 +329,14 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 9</p>
+          <p class="note" id="ver">Version 10</p>
         </div>
       </div>
     </div>
     <p class="foot">Saved for both of you. Honour system: tick it only when it's done. Lock in.</p>
   </section>
 </div></main>
+<div class="cf" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="cfb"><h4 id="cf-t"></h4><p id="cf-s"></p><div class="cfbt"><button class="yes" id="cf-y" data-cfy="1"></button><button id="cf-n" data-cfn="1">Cancel</button></div></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -659,7 +670,16 @@ function retry(){
   for(const id in f)push(id,f[id]);
 }
 
+let cfDo=null;
+function confirmIt(t,sub,yes,fn,bad){cfDo=fn;$('cf-t').textContent=t;$('cf-s').textContent=sub||'';const y=$('cf-y');y.textContent=yes;y.classList.toggle('bad',!!bad);$('cf').hidden=false;setTimeout(()=>y.focus({preventScroll:true}),30)}
+function cfClose(){$('cf').hidden=true;cfDo=null}
+const whenTxt=d=>d===today()?'today':d===add(today(),-1)?'yesterday':'on '+nice(d);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cf').hidden)cfClose()});
 document.addEventListener('click',e=>{
+  if(!$('cf').hidden){
+    if(e.target.closest('[data-cfy]')){const f=cfDo;cfClose();if(f)f();return}
+    if(e.target.closest('[data-cfn]')||e.target===$('cf')){cfClose();return}
+    return}
   const tb=e.target.closest('.tabs a');
   if(tb){e.preventDefault();setTab(tb.dataset.tab,true);return}
   const dy=e.target.closest('[data-day]');
@@ -667,13 +687,21 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('#who button');
   if(w){const np=w.dataset.p;if(np===who)return;if(who&&!armed('who|'+np))return;who=np;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();return}
   const it=e.target.closest('.it[data-k]');
-  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,on=!rec(p,sel)[k],r={[k]:on};if(k==='cold'&&!on)r.coldType='';pop=on?{id:it.id,t:Date.now()+450}:{id:'',t:0};save(p,sel,r);return}
+  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,d=sel,on=!rec(p,d)[k],r={[k]:on},nm=ITEMS.find(i=>i.k===k).t,id=it.id;if(k==='cold'&&!on)r.coldType='';
+    const go=()=>{pop=on?{id,t:Date.now()+450}:{id:'',t:0};save(p,d,r)};
+    if(on)confirmIt(nm,'Did you do this '+whenTxt(d)+'?','Yes, I did it',go);else confirmIt('Untick '+nm+'?','It will count as not done '+whenTxt(d)+'.','Untick it',go,true);
+    return}
   const ch=e.target.closest('[data-cold]');
-  if(ch&&!ch.disabled){const p=ch.dataset.p,k=ch.dataset.cold;save(p,sel,rec(p,sel).coldType===k?{coldType:''}:{coldType:k,cold:true});return}
+  if(ch&&!ch.disabled){const p=ch.dataset.p,k=ch.dataset.cold,d=sel,r=rec(p,d),patch=r.coldType===k?{coldType:''}:{coldType:k,cold:true};
+    if(!r.cold){const nm=COLD.find(c=>c[0]===k)[1];confirmIt(nm,'Did you do this '+whenTxt(d)+'?','Yes, I did it',()=>save(p,d,patch))}else save(p,d,patch);
+    return}
   const en=e.target.closest('[data-end]');
   if(en&&!en.disabled){const k=en.dataset.end==='andreas'?'endA':'endP';if(cfg[k])saveField(k,'');else if(armed('end|'+en.dataset.end))saveField(k,today());return}
   const of=e.target.closest('[data-off]');
-  if(of&&!of.disabled){const p=of.dataset.off;save(p,sel,rec(p,sel).off?{off:false,offWhy:'',offOk:false}:{off:true,offOk:false,offNo:false});return}
+  if(of&&!of.disabled){const p=of.dataset.off,d=sel,was=rec(p,d).off,patch=was?{off:false,offWhy:'',offOk:false}:{off:true,offOk:false,offNo:false};
+    if(was)confirmIt('Take back the day off?','The normal rules apply '+whenTxt(d)+'.','Take it back',()=>save(p,d,patch),true);
+    else confirmIt('Ask for a day off '+whenTxt(d)+'?',P[oth(p)].name+' has to OK it. Not a miss and no save used, but your streak starts over.','Yes, ask for it',()=>save(p,d,patch));
+    return}
   const ap=e.target.closest('[data-appr]');
   if(ap&&!ap.disabled){const[p,d,yes]=ap.dataset.appr.split('|');if(yes==='1')save(p,d,{offOk:true},false);else if(armed('no|'+p+'|'+d))save(p,d,{off:false,offNo:true,offOk:false},false);return}
   const cv=e.target.closest('[data-cv]');
@@ -737,7 +765,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='9';
+const VER='10';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
