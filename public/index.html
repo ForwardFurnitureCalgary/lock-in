@@ -80,6 +80,13 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .ybtn u{text-decoration:none;font-weight:600;color:var(--sun)}
 .ybar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;border:1px solid var(--sun);background:var(--sun2);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px}
 .ybar b{display:block;color:var(--sun);font-size:15px}
+/* v14: check pop-ups + phone alerts */
+.cfb.al .cfm{border-color:var(--bad);color:#ff8f88;background:#1e0f0e}
+.cfb.al .cfk{color:#ff8f88}
+.abox{margin-top:14px;border:1px solid #4a3d24;background:var(--sun2);border-radius:18px;padding:14px 16px;font-size:14px;color:var(--ink)}
+.abox b{display:block;color:var(--sun);font-size:15px;margin-bottom:2px}
+.abox .nb,#alertset .nb{margin-top:10px;border-color:var(--sun);color:var(--sun)}
+.abox .err{color:#ff8f88;margin-top:8px}
 .items{display:grid;gap:8px}
 .it{transition:border-color .15s,background .15s,transform .1s;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;font:500 16px/1.3 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .it:active:not(:disabled){background:#151412}
@@ -302,6 +309,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
       <span class="sync" id="sync" role="status">Connecting…</span>
     </div>
     <div class="cards" id="cards"></div>
+    <div id="alertbox"></div>
   </section>
 
   <section id="view-calendar" hidden>
@@ -322,6 +330,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <li>Every day: out of bed by 6:45 AM, read 20 minutes, and either 1 minute cold (shower or plunge) or 15 minutes of sauna.</li>
           <li>45 minute workout at least 4 days in each Monday to Sunday week.</li>
           <li>Log your own day. Forgot to tick something? The next day, tap Yesterday on your card and add it. After that the day locks and anything not ticked counts as a miss.</li>
+          <li>Nothing fails quietly. If yesterday is not finished, or a miss is recorded, the app stops you with a pop-up, and the other one sees it too.</li>
           <li>A short workout week counts as one miss, on its Sunday.</li>
           <li>You each get one new save at the start of every month. Unused saves carry over, up to 3 banked. A miss uses one automatically.</li>
           <li>A miss with no saves left and you are out. If Andreas goes out first he pays Parker $1,000. If Parker goes out first he pays Andreas $500.</li>
@@ -341,13 +350,17 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
         </ol>
       </div>
       <div>
+        <h3>Phone alerts</h3>
+        <div class="set" id="alertset"></div>
+      </div>
+      <div>
         <h3>Start and finish</h3>
         <div class="set">
           <p id="s-start">Started Monday, Dec 7</p>
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 13</p>
+          <p class="note" id="ver">Version 14</p>
         </div>
       </div>
     </div>
@@ -480,6 +493,7 @@ function render(){
   const ch=setH(C,goal(S)+lead(S)+asks()+(who&&P[who]?card(who,S[who],S[oth(who)])+mini(oth(who),S[oth(who)],S[who]):Object.keys(P).map(p=>mini(p,S[p],S[oth(p)])).join(''))+board(S));
   if(ch&&keep){const el=$(keep.id);if(el){if(keep.v!==null&&!el.disabled){el.value=keep.v}el.focus({preventScroll:true});if(keep.v!==null){try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
   const kc=ae&&ae.id&&$('cals').contains(ae)?ae.id:null;
+  setH($('alertbox'),alertHtml(false));setH($('alertset'),alertHtml(true));
   const cc=setH($('cals'),calendar(S));
   if(cc&&kc){const el=$(kc);if(el)el.focus({preventScroll:true})}
   $('s-start').textContent=(today()<cfg.start?'Starts ':'Started ')+nice(cfg.start)+'. Locked in.';
@@ -680,7 +694,7 @@ function status(){
 /* Writes send only the fields that changed (merge), so one phone never wipes the other's change. */
 function save(p,d,patch,mine){
   const id=p+'_'+d;
-  if(mine!==false)patch.at=new Date().toISOString();
+  if(mine!==false){patch.at=new Date().toISOString();patch.v=VER}
   days[id]={...(days[id]||{}),...patch};
   if(failed[id]){for(const k in patch)delete failed[id][k];if(!Object.keys(failed[id]).length)delete failed[id]}
   render();
@@ -699,7 +713,7 @@ function retry(){
 
 let cfOpts=[];
 function choose(t,sub,opts,rw){cfOpts=opts;$('cf-t').textContent=t;$('cf-s').textContent=sub||'';
-  const m=$('cf-m');m.hidden=!rw;if(rw){m.textContent=rw.m;m.classList.toggle('sm',String(rw.m).length>2)}$('cf-k').textContent=rw?rw.k:'';$('cf-box').classList.toggle('rw',!!rw);
+  const m=$('cf-m');m.hidden=!rw;if(rw){m.textContent=rw.m;m.classList.toggle('sm',String(rw.m).length>2)}$('cf-k').textContent=rw?rw.k:'';$('cf-box').classList.toggle('rw',!!rw);$('cf-box').classList.toggle('al',!!(rw&&rw.bad));
   $('cf-b').innerHTML=opts.map((o,i)=>`<button class="${o.c||(i===0?'yes':'')}${o.bad?' bad':''}" data-cfi="${i}" ${o.dis?'disabled':''}>${esc(o.l)}${o.s?`<small>${esc(o.s)}</small>`:''}</button>`).join('')+(rw?'':'<button data-cfn="1">Cancel</button>');
   $('cf').hidden=false;setTimeout(()=>{const b=$('cf-b').querySelector('button:not([disabled])');if(b)b.focus({preventScroll:true})},30)}
 function confirmIt(t,sub,yes,fn,bad){choose(t,sub,[{l:yes,fn,bad}])}
@@ -710,8 +724,38 @@ const RW={Badge:v=>({m:v.w.split(' ')[0],k:'Badge earned',t:v.w.split(',')[0],s:
   'Gym pass':v=>({m:'PASS',k:'Reward earned',t:'Gym pass',s:'2 perfect weeks in a row. It covers a week where you are 1 workout short.'}),
   'Save back':v=>({m:'SAVE',k:'Save won back',t:'Save won back',s:'7 full days in a row after using it.'}),
   Saves:v=>({m:v.n,k:'New month',t:'Save carried over',s:'You start the month with '+v.n+' saves banked.'})};
+/* v14: nothing fails quietly. One pop-up at a time; each one is shown once per phone. */
+const chkGet=k=>{try{const s=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(s)?s:[]}catch(e){return[]}};
+const chkAdd=(k,id)=>{const s=chkGet(k);if(!s.includes(id)){s.push(id);try{localStorage.setItem(k,JSON.stringify(s.slice(-300)))}catch(e){}}};
+const openOf=r=>DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t);
+function showCheck(){
+  if(db?conn!=='live':down)return false;            /* only on data the server confirmed */
+  const t=today(),y=add(t,-1),o=oth(who),key='pact-chk-'+who,seen=chkGet(key);
+  if(t<cfg.start)return false;
+  /* 1. a miss that is locked in now, yours or theirs */
+  for(const p of[who,o]){const s=score(p),mine=p===who,nm=P[p].name;
+    for(const m of s.misses){const id='m|'+p+'|'+m.d+(m.wk?'|wk':'');
+      if(seen.includes(id))continue;
+      if(m.d<add(t,-14)||(m.saved&&rec(p,m.d).offType==='skip')){chkAdd(key,id);continue}   /* old news, or a free day used on purpose */
+      const cost=!m.saved?(mine?'No save left. You are out and pay '+P[o].name+' '+money(P[p].stake)+'.':'No save left. '+nm+' is out and pays you '+money(P[p].stake)+'.'):m.cover==='free'?'A free day covered it.':m.cover==='pass'?'A gym pass covered it.':'A save covered it. Saves left: '+s.bank+'.';
+      choose(m.wk?(mine?'You missed the workout target':nm+' missed the workout target'):(mine?'You missed ':nm+' missed ')+nice(m.d),(m.wk?m.why+', week ending '+nice(m.d)+'. ':'Not done: '+m.why+'. ')+cost,[{l:'OK, seen it',fn:()=>chkAdd(key,id)}],{m:'!',k:'Miss recorded',bad:true});
+      return true}}
+  if(endD()||!editable(y)||sel===y)return false;   /* while you are on yesterday adding it, hold the rest */
+  /* 2. your own yesterday is still open: add it or own it */
+  const ry=rec(who,y),mo=ry.off?[]:openOf(ry),idy='y|'+who+'|'+y;
+  if(mo.length&&!seen.includes(idy)){
+    choose('Yesterday is not finished','Not ticked: '+mo.join(', ')+'. If you did it, add it now. If you leave it, it counts as a miss at midnight tonight.',[{l:'Add it now',fn:()=>{sel=y;setTab('today',true);render()}},{l:'I did not do it',bad:true,fn:()=>chkAdd(key,idy)}],{m:'!',k:'Check this',bad:true});
+    return true}
+  /* 3. the other one's yesterday is still open: so you two can check */
+  const rq=rec(o,y),oo=rq.off?[]:openOf(rq),ido='o|'+o+'|'+y;
+  if(oo.length&&!seen.includes(ido)){
+    choose(P[o].name+' has not finished yesterday','Not ticked: '+oo.join(', ')+'. It can still be added until midnight tonight. After that it counts as a miss.',[{l:'OK, seen it',fn:()=>chkAdd(key,ido)}],{m:'!',k:'Heads up',bad:true});
+    return true}
+  return false;
+}
 function showReward(){
   if(!who||!P[who]||!$('cf').hidden)return;
+  if(showCheck())return;
   const key='pact-seen-'+who;let seen=null;try{seen=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
   const evs=score(who).ev.filter(v=>RW[v.k]),ids=evs.map(v=>v.d+'|'+v.k);
   if(!seen){try{localStorage.setItem(key,JSON.stringify(ids))}catch(e){}return}
@@ -728,10 +772,12 @@ document.addEventListener('click',e=>{
     return}
   const tb=e.target.closest('.tabs a');
   if(tb){e.preventDefault();setTab(tb.dataset.tab,true);return}
+  const pb=e.target.closest('[data-push]');
+  if(pb){if(pb.dataset.push==='on')pushEnable();else if(armed('pushoff'))pushDisable();return}
   const dy=e.target.closest('[data-day]');
   if(dy){sel=dy.dataset.day==='y'?add(today(),-1):today();render();return}
   const w=e.target.closest('#who button');
-  if(w){const np=w.dataset.p;if(np===who)return;if(who&&!armed('who|'+np))return;who=np;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();return}
+  if(w){const np=w.dataset.p;if(np===who)return;if(who&&!armed('who|'+np))return;who=np;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();pushInit();return}
   const it=e.target.closest('.it[data-k]');
   if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,d=sel,on=!rec(p,d)[k],r={[k]:on},nm=ITEMS.find(i=>i.k===k).t,id=it.id;if(k==='cold'&&!on)r.coldType='';
     const go=()=>{pop=on?{id,t:Date.now()+450}:{id:'',t:0};save(p,d,r)};
@@ -803,6 +849,59 @@ function listen(){
       render()},fail));
   }catch(e){fail()}
 }
+/* v14: phone alerts (web push). This phone's alert address is saved in config/main.push.<id>;
+   a small job on GitHub (notify/send.mjs) reads it and sends the nudges. */
+const VAPID='BAIopX2APcnG5Y_nHdMuTbYF9Zsn3rtWCyQSjv-bAC5DWGWPoyrbk74EVLQ5dGEtfiXObyM3nL_r9QRQ0cvl6TU';
+let pushId='';try{pushId=localStorage.getItem('pact-push-id')||''}catch(e){}
+let pushOn=false,pushBusy=false,pushErr='';
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const tzNow=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
+function pushSave(id,sub,on){
+  if(!db||!id)return Promise.resolve();
+  const j=sub&&sub.toJSON?sub.toJSON():null;
+  return db.doc('config/main').set({push:{[id]:{who:id.split('_')[0],on:!!on,tz:tzNow(),at:new Date().toISOString(),v:VER,...(j?{sub:JSON.stringify(j)}:{})}}},{merge:true});
+}
+async function pushInit(){
+  if(!pushCan()||!db)return;
+  try{
+    const reg=await navigator.serviceWorker.register('sw.js');
+    const sub=await reg.pushManager.getSubscription();
+    const mineId=!!pushId&&!!who&&pushId.indexOf(who+'_')===0;
+    if(sub&&pushId&&who&&!mineId){await pushSave(pushId,null,false);pushId='';try{localStorage.removeItem('pact-push-id')}catch(e){}}   /* the name on this phone changed */
+    pushOn=!!sub&&Notification.permission==='granted'&&mineId;
+    if(pushOn){const k='pact-push-tz',cur=tzNow()+'|'+VER;let last='';try{last=localStorage.getItem(k)||''}catch(e){}
+      if(last!==cur){await pushSave(pushId,sub,true);try{localStorage.setItem(k,cur)}catch(e){}}}
+  }catch(e){}
+  render();
+}
+async function pushEnable(){
+  if(pushBusy||!who)return;pushBusy=true;pushErr='';render();
+  try{
+    const perm=await Notification.requestPermission();    /* must be the first thing after the tap (iPhone) */
+    if(perm!=='granted')throw new Error('perm');
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    if(!pushId||pushId.indexOf(who+'_')!==0){pushId=who+'_'+(Math.random().toString(36)+'00000000').slice(2,10);try{localStorage.setItem('pact-push-id',pushId)}catch(e){}}
+    await pushSave(pushId,sub,true);pushOn=true;
+  }catch(e){pushOn=false;pushErr=('Notification' in window&&Notification.permission==='denied')?'Alerts are blocked for Lock In. Allow notifications for it in the phone settings, then try again.':'Could not turn alerts on. Try again.'}
+  pushBusy=false;render();
+}
+async function pushDisable(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();await pushSave(pushId,null,false)}catch(e){}
+  pushOn=false;render();
+}
+function alertHtml(full){
+  if(!who||!P[who])return full?'<p>Tap your name on the Today tab first.</p>':'';
+  const when='About 8 PM if today is not finished. About 9 AM if yesterday is not finished, a miss was recorded, or the week is short on workouts.';
+  if(!db)return full?'<p>Alerts need the live app.</p>':'';
+  if(!pushCan())return isIOS&&!standalone()?'<div class="abox"><b>Phone alerts</b>On iPhone, alerts only work from the Home Screen. In Safari tap Share, then Add to Home Screen, and open Lock In from that icon.</div>':(full?'<p>This browser cannot show alerts.</p>':'');
+  if(pushOn)return full?`<p>Alerts are on for this phone. ${when}</p><button class="nb" id="push-off" data-push="off">${arm==='pushoff'?'Tap again to turn off':'Turn alerts off'}</button>`:'';
+  return `<div class="abox"><b>Phone alerts are off</b>Get a nudge on this phone when something is not ticked. ${when}<br><button class="nb" id="${full?'push-on2':'push-on'}" data-push="on" ${pushBusy?'disabled':''}>${pushBusy?'Turning on…':'Turn on alerts'}</button>${pushErr?`<div class="err">${esc(pushErr)}</div>`:''}</div>`;
+}
 async function boot(){
   render();status();
   const want=!!(window.LOCKIN_FB&&window.LOCKIN_FB.projectId);
@@ -812,10 +911,11 @@ async function boot(){
     status();local();return}
   slowT=setTimeout(()=>{if(conn==='wait'){conn='slow';status()}},10000);
   listen();
+  pushInit();
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='13';
+const VER='14';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;

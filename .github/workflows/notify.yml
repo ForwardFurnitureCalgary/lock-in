@@ -1,0 +1,33 @@
+name: Lock In alerts
+# Checks about every 30 minutes who has something not ticked and sends the phone alerts.
+# The sender is notify/send.mjs. The signing key is the repo secret VAPID_PRIVATE_KEY.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: lock-in-alerts
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm ci --prefix notify --no-audit --no-fund
+      - name: Send alerts
+        run: node notify/send.mjs
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      - name: Keep the schedule switched on
+        if: always()
+        run: gh workflow enable notify.yml --repo "$GITHUB_REPOSITORY" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
