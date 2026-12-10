@@ -71,7 +71,15 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .dayrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px;min-height:28px}
 .day{font-size:14px;color:var(--mut)}
 .dayrow .seg button{min-height:44px;margin:-6px 0}
-.dayrow .seg{border:0;background:none;padding:0}
+.dayrow .seg{flex:none}
+.dayrow .seg button[aria-pressed=true]{background:#2a261f;color:var(--sun)}
+.dayrow .day{min-width:0}
+/* v13: yesterday is easy to find */
+.ybtn{display:block;width:100%;text-align:left;margin:0 0 10px;border:1px solid var(--sun);background:var(--sun2);color:var(--ink);border-radius:14px;padding:11px 14px;min-height:60px;font:500 14px/1.35 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.ybtn b{display:block;color:var(--sun);font-size:15px}
+.ybtn u{text-decoration:none;font-weight:600;color:var(--sun)}
+.ybar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;border:1px solid var(--sun);background:var(--sun2);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px}
+.ybar b{display:block;color:var(--sun);font-size:15px}
 .items{display:grid;gap:8px}
 .it{transition:border-color .15s,background .15s,transform .1s;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;font:500 16px/1.3 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .it:active:not(:disabled){background:#151412}
@@ -313,7 +321,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
         <ol>
           <li>Every day: out of bed by 6:45 AM, read 20 minutes, and either 1 minute cold (shower or plunge) or 15 minutes of sauna.</li>
           <li>45 minute workout at least 4 days in each Monday to Sunday week.</li>
-          <li>Log your own day. You can still log or fix yesterday; after that the day locks and anything not ticked counts as a miss.</li>
+          <li>Log your own day. Forgot to tick something? The next day, tap Yesterday on your card and add it. After that the day locks and anything not ticked counts as a miss.</li>
           <li>A short workout week counts as one miss, on its Sunday.</li>
           <li>You each get one new save at the start of every month. Unused saves carry over, up to 3 banked. A miss uses one automatically.</li>
           <li>A miss with no saves left and you are out. If Andreas goes out first he pays Parker $1,000. If Parker goes out first he pays Andreas $500.</li>
@@ -339,7 +347,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 12</p>
+          <p class="note" id="ver">Version 13</p>
         </div>
       </div>
     </div>
@@ -536,6 +544,8 @@ function card(p,s,o){
   const r=rec(p,sel),can=me&&editable(sel)&&!!who;
   const both=editable(t)&&editable(y);
   const label=t<cfg.start?'Starts '+nice(cfg.start):both?(sel===y?'Yesterday, '+sd(sel):nice(sel)):(sel===t?'Today, ':sel===y?'Yesterday, ':'')+nice(sel)+(!can?' · locked':'');
+  const ry=rec(p,y),yOpen=me&&!!who&&both&&!ry.off?DAILY.filter(k=>!ry[k]).map(k=>ITEMS.find(i=>i.k===k).t):[];
+  const ynote=!both||!me||!who?'':sel===y?`<div class="ybar"><span><b>You are on yesterday</b>${esc(nice(y))}. Tick what you did.</span><button class="nb" id="y-back" data-day="t">Back to today</button></div>`:yOpen.length?`<button class="ybtn" id="y-open" data-day="y"><b>Yesterday is not finished</b>Not ticked: ${esc(yOpen.join(', '))}. <u>Tap to add it.</u> It locks at midnight tonight.</button>`:'';
   const pick=both?`<div class="seg" role="group" aria-label="Which day"><button id="day-t" data-day="t" aria-pressed="${sel===t}">Today</button><button id="day-y" data-day="y" aria-pressed="${sel===y}">Yesterday</button></div>`:'';
   const items=ITEMS.map(i=>{
     const on=!!r[i.k];
@@ -547,7 +557,7 @@ function card(p,s,o){
   const last=lm?`<div class="last">Last miss: ${esc(nice(lm.d))}, ${esc(lm.why)}${cov(lm)}</div>`:'';
   return `<article class="card me"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
   <div class="dayrow"><span class="day">${esc(label)}</span>${pick}</div>
-  <div class="items">${items}</div>${r.off?`<div class="done">${r.offType==='skip'?'Free day used. Your streak keeps going.':r.offOk===false?offLbl(r)+' asked. Waiting on '+P[oth(p)].name+' to OK it.':offLbl(r)+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}${!r.off&&dailyDone(r)?`<div class="done">Daily three done${r.workout?' plus a workout':''}.</div>`:''}
+  ${ynote}<div class="items">${items}</div>${r.off?`<div class="done">${r.offType==='skip'?'Free day used. Your streak keeps going.':r.offOk===false?offLbl(r)+' asked. Waiting on '+P[oth(p)].name+' to OK it.':offLbl(r)+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}${!r.off&&dailyDone(r)?`<div class="done">Daily three done${r.workout?' plus a workout':''}.</div>`:''}
   ${warns(p,s)}<div class="facts"><div><b>${s.wn}/${s.need}</b><span class="lbl">workouts this week</span></div><div><b>${s.bank}</b><span class="lbl">${s.bank===1?'save':'saves'} left</span></div><div><b>${s.pts}</b><span class="lbl">points</span></div><div><b>${s.free}</b><span class="lbl">free ${s.free===1?'day':'days'}</span></div><div><b>${s.pass}</b><span class="lbl">gym ${s.pass===1?'pass':'passes'}</span></div><div><b>${s.best}</b><span class="lbl">best streak</span></div></div>${last}</article>`;
 }
 
@@ -805,7 +815,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='12';
+const VER='13';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
