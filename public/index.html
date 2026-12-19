@@ -314,11 +314,11 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
 
   <section id="view-calendar" hidden>
     <div id="cals"></div>
-    <div class="legend"><span><i style="background:var(--sun)"></i>Up by 6:45</span><span><i style="background:var(--wk)"></i>Workout</span><span><i style="background:var(--gold)"></i>Read 20 min</span><span><i style="background:var(--ice)"></i>Cold or sauna</span><span><i style="background:repeating-linear-gradient(135deg,#55524a 0 2px,#121211 2px 4px)"></i>Day off</span><span class="ln">Gold fill: full day. Dashed border: save used. Red border: miss. Tap any day to open it.</span></div>
+    <div class="legend"><span><i style="background:var(--sun)"></i>Up by 6:45 (7:30 weekends)</span><span><i style="background:var(--wk)"></i>Workout</span><span><i style="background:var(--gold)"></i>Read 20 min</span><span><i style="background:var(--ice)"></i>Cold or sauna</span><span><i style="background:repeating-linear-gradient(135deg,#55524a 0 2px,#121211 2px 4px)"></i>Day off</span><span class="ln">Gold fill: full day. Dashed border: save used. Red border: miss. Tap any day to open it.</span></div>
   </section>
 
   <section id="view-rules" hidden>
-    <p class="sub">Andreas vs Parker. Up at 6:45, read 20 minutes, and a cold shower, cold plunge or sauna every day. A 45 minute workout 4 days a week. One save a month each. First one out pays.</p>
+    <p class="sub">Andreas vs Parker. Up at 6:45 (7:30 on weekends), read 20 minutes, and a cold shower, cold plunge or sauna every day. A 45 minute workout 4 days a week. One save a month each. First one out pays.</p>
     <div class="stakes">
       <div><b>$1,000</b><span class="lbl">Andreas puts up</span></div>
       <div><b>$500</b><span class="lbl">Parker puts up</span></div>
@@ -327,7 +327,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
       <div>
         <h3>The rules</h3>
         <ol>
-          <li>Every day: out of bed by 6:45 AM, read 20 minutes, and either 1 minute cold (shower or plunge) or 15 minutes of sauna.</li>
+          <li>Every day: out of bed by 6:45 AM (7:30 AM on Saturday and Sunday), read 20 minutes, and either 1 minute cold (shower or plunge) or 15 minutes of sauna.</li>
           <li>45 minute workout at least 4 days in each Monday to Sunday week.</li>
           <li>Log your own day. Forgot to tick something? The next day, tap Yesterday on your card and add it. After that the day locks and anything not ticked counts as a miss.</li>
           <li>Nothing fails quietly. If yesterday is not finished, or a miss is recorded, the app stops you with a pop-up, and the other one sees it too.</li>
@@ -360,7 +360,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 14</p>
+          <p class="note" id="ver">Version 15</p>
         </div>
       </div>
     </div>
@@ -378,6 +378,10 @@ const P={andreas:{name:'Andreas',stake:1000},parker:{name:'Parker',stake:500}};
 const ITEMS=[{k:'wake',t:'Up by 6:45 AM',c:'var(--sun)'},{k:'workout',t:'45 min workout',s:'4 days a week',c:'var(--wk)'},{k:'read',t:'Read 20 minutes',c:'var(--gold)'},{k:'cold',t:'Cold or sauna',s:'1 min cold shower or plunge, or 15 min sauna',c:'var(--ice)'}];
 const COLD=[['shower','Cold shower'],['plunge','Cold plunge'],['sauna','Sauna']];
 const DAILY=['wake','read','cold'];
+/* v15: weekend wake-up is 7:30 (Sat + Sun), weekdays 6:45 */
+const wkEnd=d=>{const g=pd(d).getDay();return g===0||g===6};
+const tl=(i,d)=>i.k==='wake'&&d&&wkEnd(d)?'Up by 7:30 AM':i.t;
+const lbl=(k,d)=>tl(ITEMS.find(i=>i.k===k),d);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -412,7 +416,7 @@ const dailyDone=r=>DAILY.every(k=>r[k]);
 const OFFL={away:'Away from home',sick:'Sick day',skip:'Free day'};
 const offLbl=r=>OFFL[r.offType]||'Day off';
 const MILES=[[7,25],[30,100],[60,250],[100,500]];
-const why3=r=>DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t).join(', ');
+const why3=(r,d)=>DAILY.filter(k=>!r[k]).map(k=>lbl(k,d)).join(', ');
 /* one pass, oldest day first, so rewards are earned and used in the order they happened */
 function score(p){
   const misses=[],offs=[],ev=[];const t=today(),y=add(t,-1),end=lastDay(),e=endD(),o=oth(p);
@@ -437,8 +441,8 @@ function score(p){
       const k=d.slice(0,7);
       if(used[k]&&!back[k]&&saveAt.slice(0,7)===k&&aft===7){back[k]=1;bank=Math.min(3,bank+1);ev.push({d,k:'Save back',w:'7 full days in a row after the save'})}
     }else if(fin(d)){
-      if(free>0){free--;misses.push({d,why:why3(r),saved:true,cover:'free'})}
-      else{run=0;charge({d,why:why3(r)})}
+      if(free>0){free--;misses.push({d,why:why3(r,d),saved:true,cover:'free'})}
+      else{run=0;charge({d,why:why3(r,d)})}
       aft=0;
     }
     if(pd(d).getDay()===0&&fin(d)){
@@ -533,7 +537,7 @@ function warns(p,s){
   if(p!==who||today()<cfg.start||endD()||s.out)return '';
   const t=today(),r=rec(p,t),o=oth(p),W=[],h=new Date().getHours();
   if(s.saveUsed)W.push(`<b>No saves left</b>One more miss and you pay ${P[o].name} ${money(P[p].stake)}.${s.free?` You have ${s.free} free ${s.free===1?'day':'days'} banked first.`:''}${s.canWinBack?` ${s.aft} of 7 full days in a row wins a save back.`:' You get a new save at the start of next month.'}`);
-  if(h>=20&&!r.off&&!dailyDone(r)){const left=24-h,open=DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t);W.push(`<b>${left} ${left===1?'hour':'hours'} left today</b>Still open: ${open.join(', ')}.`)}
+  if(h>=20&&!r.off&&!dailyDone(r)){const left=24-h,open=DAILY.filter(k=>!r[k]).map(k=>lbl(k,t));W.push(`<b>${left} ${left===1?'hour':'hours'} left today</b>Still open: ${open.join(', ')}.`)}
   const togo=s.need-s.wn,dl=7-((pd(t).getDay()+6)%7);
   if(togo>0&&dl-togo<=1)W.push(`<b>${togo} more ${togo===1?'workout':'workouts'} by Sunday</b>${dl} ${dl===1?'day':'days'} left this week.${s.pass&&togo===1?' Your gym pass covers it if you miss one.':''}`);
   return W.map(w=>`<div class="warn">${w}</div>`).join('');
@@ -558,13 +562,13 @@ function card(p,s,o){
   const r=rec(p,sel),can=me&&editable(sel)&&!!who;
   const both=editable(t)&&editable(y);
   const label=t<cfg.start?'Starts '+nice(cfg.start):both?(sel===y?'Yesterday, '+sd(sel):nice(sel)):(sel===t?'Today, ':sel===y?'Yesterday, ':'')+nice(sel)+(!can?' · locked':'');
-  const ry=rec(p,y),yOpen=me&&!!who&&both&&!ry.off?DAILY.filter(k=>!ry[k]).map(k=>ITEMS.find(i=>i.k===k).t):[];
+  const ry=rec(p,y),yOpen=me&&!!who&&both&&!ry.off?DAILY.filter(k=>!ry[k]).map(k=>lbl(k,y)):[];
   const ynote=!both||!me||!who?'':sel===y?`<div class="ybar"><span><b>You are on yesterday</b>${esc(nice(y))}. Tick what you did.</span><button class="nb" id="y-back" data-day="t">Back to today</button></div>`:yOpen.length?`<button class="ybtn" id="y-open" data-day="y"><b>Yesterday is not finished</b>Not ticked: ${esc(yOpen.join(', '))}. <u>Tap to add it.</u> It locks at midnight tonight.</button>`:'';
   const pick=both?`<div class="seg" role="group" aria-label="Which day"><button id="day-t" data-day="t" aria-pressed="${sel===t}">Today</button><button id="day-y" data-day="y" aria-pressed="${sel===y}">Yesterday</button></div>`:'';
   const items=ITEMS.map(i=>{
     const on=!!r[i.k];
     const sm=i.k==='workout'?s.wn+' of '+s.need+' this week':i.s;
-    let h=`<button class="it${pop.id==='it-'+p+'-'+i.k&&Date.now()<pop.t?' pop':''}" id="it-${p}-${i.k}" data-p="${p}" data-k="${i.k}" style="--c:${i.c}" aria-pressed="${on}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${i.t}${sm?`<small>${sm}</small>`:''}</span></button>`;
+    let h=`<button class="it${pop.id==='it-'+p+'-'+i.k&&Date.now()<pop.t?' pop':''}" id="it-${p}-${i.k}" data-p="${p}" data-k="${i.k}" style="--c:${i.c}" aria-pressed="${on}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${tl(i,sel)}${sm?`<small>${sm}</small>`:''}</span></button>`;
     if(i.k==='cold'&&(on||can))h+=`<div class="chips">${COLD.map(([k,t])=>`<button class="chip" id="cold-${p}-${k}" data-p="${p}" data-cold="${k}" aria-pressed="${r.coldType===k}" ${can?'':'disabled'}>${t}</button>`).join('')}</div>`;
     return h}).join('')+(can||r.off?`<button class="it offb" id="off-${p}" data-off="${p}" style="--c:var(--mut)" aria-pressed="${!!r.off}" ${can?'':'disabled'}><span class="box">${CHK}</span><span>${r.off?offLbl(r):'Not doing it '+(sel===t?'today':'this day')}<small>${r.off?'Tap to take it back':'Away from home, sick, or use a free day'}</small></span></button>`:'')+(r.off&&r.offType!=='skip'?`<input class="why-in" id="offwhy-${p}" data-offwhy="${p}" maxlength="60" placeholder="Why? e.g. Christmas" aria-label="Reason for the day off" value="${esc(r.offWhy||'')}" ${can?'':'disabled'}>`:'');
   const lm=s.misses[s.misses.length-1];
@@ -601,7 +605,7 @@ function dayInfo(p,d,s){
   for(const m of ms)notes.push({t:(m.wk?'':'Missed ')+m.why+cov(m),bad:!m.saved});
   for(const v of s.ev)if(v.d===d)notes.push({t:v.k+': '+v.w});
   if(!notes.length){
-    const done=ITEMS.filter(i=>r[i.k]).map(i=>i.t.replace(' AM',''));
+    const done=ITEMS.filter(i=>r[i.k]).map(i=>tl(i,d).replace(' AM',''));
     if(full)notes.push({t:'All done'+(r.workout?' plus a workout':'')+(COLDS[r.coldType]?', '+COLD.find(c=>c[0]===r.coldType)[1].toLowerCase():'')});
     else if(fut)notes.push({t:'Not yet',mut:true});
     else notes.push({t:(open?'In progress: ':'')+(done.length?done.join(', '):'nothing ticked yet'),mut:true});
@@ -652,7 +656,7 @@ function dayV(p,s){
   const head=`<div class="dvh"><b>${P[p].name}</b>${x.tag?`<span class="tag${x.miss==='miss'?' out':''}">${x.tag}</span>`:''}</div>`;
   if(x.pre)return `<div class="dv">${head}${notes}</div>`;
   const rows=ITEMS.map(i=>{const on=!!r[i.k],ct=i.k==='cold'&&on&&COLD.find(c=>c[0]===r.coldType);
-    return `<li class="${on?'on':''}" style="--c:${i.c}"><i>${CHK}</i><span>${i.t}${ct?`<small>${ct[1]}</small>`:''}</span><em>${on?'Done':r.off||x.fut?'':x.open?'Not yet':'Not done'}</em></li>`}).join('');
+    return `<li class="${on?'on':''}" style="--c:${i.c}"><i>${CHK}</i><span>${tl(i,d)}${ct?`<small>${ct[1]}</small>`:''}</span><em>${on?'Done':r.off||x.fut?'':x.open?'Not yet':'Not done'}</em></li>`}).join('');
   const wl=wi&&!(wi.short&&x.miss)?`<p class="dnote mut">${wi.n} of ${wi.need} workouts that week${wi.short?' (short)':''}</p>`:'';
   const ed=p===who&&editable(d)?`<button class="nb" id="c-edit" data-edit="${d}">Log this day on the Today tab</button>`:'';
   return `<div class="dv">${head}<ul class="dl">${rows}</ul>${notes}${wl}${ed}</div>`;
@@ -727,7 +731,7 @@ const RW={Badge:v=>({m:v.w.split(' ')[0],k:'Badge earned',t:v.w.split(',')[0],s:
 /* v14: nothing fails quietly. One pop-up at a time; each one is shown once per phone. */
 const chkGet=k=>{try{const s=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(s)?s:[]}catch(e){return[]}};
 const chkAdd=(k,id)=>{const s=chkGet(k);if(!s.includes(id)){s.push(id);try{localStorage.setItem(k,JSON.stringify(s.slice(-300)))}catch(e){}}};
-const openOf=r=>DAILY.filter(k=>!r[k]).map(k=>ITEMS.find(i=>i.k===k).t);
+const openOf=(r,d)=>DAILY.filter(k=>!r[k]).map(k=>lbl(k,d));
 function showCheck(){
   if(db?conn!=='live':down)return false;            /* only on data the server confirmed */
   const t=today(),y=add(t,-1),o=oth(who),key='pact-chk-'+who,seen=chkGet(key);
@@ -742,12 +746,12 @@ function showCheck(){
       return true}}
   if(endD()||!editable(y)||sel===y)return false;   /* while you are on yesterday adding it, hold the rest */
   /* 2. your own yesterday is still open: add it or own it */
-  const ry=rec(who,y),mo=ry.off?[]:openOf(ry),idy='y|'+who+'|'+y;
+  const ry=rec(who,y),mo=ry.off?[]:openOf(ry,y),idy='y|'+who+'|'+y;
   if(mo.length&&!seen.includes(idy)){
     choose('Yesterday is not finished','Not ticked: '+mo.join(', ')+'. If you did it, add it now. If you leave it, it counts as a miss at midnight tonight.',[{l:'Add it now',fn:()=>{sel=y;setTab('today',true);render()}},{l:'I did not do it',bad:true,fn:()=>chkAdd(key,idy)}],{m:'!',k:'Check this',bad:true});
     return true}
   /* 3. the other one's yesterday is still open: so you two can check */
-  const rq=rec(o,y),oo=rq.off?[]:openOf(rq),ido='o|'+o+'|'+y;
+  const rq=rec(o,y),oo=rq.off?[]:openOf(rq,y),ido='o|'+o+'|'+y;
   if(oo.length&&!seen.includes(ido)){
     choose(P[o].name+' has not finished yesterday','Not ticked: '+oo.join(', ')+'. It can still be added until midnight tonight. After that it counts as a miss.',[{l:'OK, seen it',fn:()=>chkAdd(key,ido)}],{m:'!',k:'Heads up',bad:true});
     return true}
@@ -779,7 +783,7 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('#who button');
   if(w){const np=w.dataset.p;if(np===who)return;if(who&&!armed('who|'+np))return;who=np;try{localStorage.setItem('pact-who',who)}catch(x){}sel=today();render();pushInit();return}
   const it=e.target.closest('.it[data-k]');
-  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,d=sel,on=!rec(p,d)[k],r={[k]:on},nm=ITEMS.find(i=>i.k===k).t,id=it.id;if(k==='cold'&&!on)r.coldType='';
+  if(it&&!it.disabled){const p=it.dataset.p,k=it.dataset.k,d=sel,on=!rec(p,d)[k],r={[k]:on},nm=lbl(k,d),id=it.id;if(k==='cold'&&!on)r.coldType='';
     const go=()=>{pop=on?{id,t:Date.now()+450}:{id:'',t:0};save(p,d,r)};
     if(on)confirmIt(nm,'Did you do this '+whenTxt(d)+'?','Yes, I did it',go);else confirmIt('Untick '+nm+'?','It will count as not done '+whenTxt(d)+'.','Untick it',go,true);
     return}
@@ -915,7 +919,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='14';
+const VER='15';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;

@@ -75,25 +75,27 @@ export function plan(data, sub) {
   if (t < start || (cfg.endA && cfg.endP)) return null;
   const rec = (p, d) => days[p + '_' + d] || {};
   const done = r => DAILY.every(k => r[k]);
-  const open = r => DAILY.filter(k => !r[k]).map(k => ITEMS[k]).join(', ');
+  const wkEnd = d => { const g = new Date(d + 'T12:00:00Z').getUTCDay(); return g === 0 || g === 6; };
+  const lab = (k, d) => k === 'wake' && d && wkEnd(d) ? 'Up by 7:30 AM' : ITEMS[k];
+  const open = (r, d) => DAILY.filter(k => !r[k]).map(k => lab(k, d)).join(', ');
   const msgs = [];
   if (h >= 20) {                                   /* evening: is today finished? */
     if (sub.sentE === t) return null;
     const r = rec(who, t);
-    if (!r.off && !done(r)) { const left = 24 - h; msgs.push({ title: 'Lock In: today is not finished', body: `Still open: ${open(r)}. About ${left} ${left === 1 ? 'hour' : 'hours'} left.`, tag: 'today' }); }
+    if (!r.off && !done(r)) { const left = 24 - h; msgs.push({ title: 'Lock In: today is not finished', body: `Still open: ${open(r, t)}. About ${left} ${left === 1 ? 'hour' : 'hours'} left.`, tag: 'today' }); }
     return { slot: 'E', date: t, msgs };
   }
   if (h >= 9) {                                    /* morning: yesterday, locked misses, workouts */
     if (sub.sentM === t) return null;
     if (y >= start) {
       const ry = rec(who, y), rq = rec(o, y);
-      if (!ry.off && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry)}. Add it before midnight tonight.`, tag: 'yesterday' });
-      if (!rq.off && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq)}. It can still be added until midnight tonight.`, tag: 'yesterday-other' });
+      if (!ry.off && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry, y)}. Add it before midnight tonight.`, tag: 'yesterday' });
+      if (!rq.off && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq, y)}. It can still be added until midnight tonight.`, tag: 'yesterday-other' });
     }
     const z = add(t, -2);                          /* the day that locked at midnight */
     if (z >= start) for (const p of [who, o]) {
       const r = rec(p, z);
-      if (!r.off && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
+      if (!r.off && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r, z)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
     }
     const wk = monday(t); let wn = 0, wa = 0;      /* same count as the app's own warning */
     for (let i = 0; i < 7; i++) { const d = add(wk, i); if (d < start) continue; const r = rec(who, d); if (r.off && !r.workout) continue; wa++; if (r.workout) wn++; }
