@@ -19,6 +19,7 @@ const PRIV = (process.env.VAPID_PRIVATE_KEY || '').trim();
 
 const NAMES = { andreas: 'Andreas', parker: 'Parker' }, OTH = { andreas: 'parker', parker: 'andreas' };
 const ITEMS = { wake: 'Up by 6:45 AM', read: 'Read 20 minutes', cold: 'Cold or sauna' }, DAILY = ['wake', 'read', 'cold'];
+const HOLS = ['12-25', '12-26', '01-01'];   /* same list as the app */
 const ID_OK = /^(andreas|parker)_[a-z0-9]{4,12}$/;
 
 /* ---- Firestore REST ---- */
@@ -75,6 +76,7 @@ export function plan(data, sub) {
   if (t < start || (cfg.endA && cfg.endP)) return null;
   const rec = (p, d) => days[p + '_' + d] || {};
   const done = r => DAILY.every(k => r[k]);
+  const hol = d => HOLS.includes(d.slice(5)) || Object.keys(NAMES).some(p => { const r = rec(p, d); return r.off && r.offType === 'holiday' && r.offOk === true; });
   const wkEnd = d => { const g = new Date(d + 'T12:00:00Z').getUTCDay(); return g === 0 || g === 6; };
   const lab = (k, d) => k === 'wake' && d && wkEnd(d) ? 'Up by 7:30 AM' : ITEMS[k];
   const open = (r, d) => DAILY.filter(k => !r[k]).map(k => lab(k, d)).join(', ');
@@ -82,23 +84,23 @@ export function plan(data, sub) {
   if (h >= 20) {                                   /* evening: is today finished? */
     if (sub.sentE === t) return null;
     const r = rec(who, t);
-    if (!r.off && !done(r)) { const left = 24 - h; msgs.push({ title: 'Lock In: today is not finished', body: `Still open: ${open(r, t)}. About ${left} ${left === 1 ? 'hour' : 'hours'} left.`, tag: 'today' }); }
+    if (!r.off && !hol(t) && !done(r)) { const left = 24 - h; msgs.push({ title: 'Lock In: today is not finished', body: `Still open: ${open(r, t)}. About ${left} ${left === 1 ? 'hour' : 'hours'} left.`, tag: 'today' }); }
     return { slot: 'E', date: t, msgs };
   }
   if (h >= 9) {                                    /* morning: yesterday, locked misses, workouts */
     if (sub.sentM === t) return null;
     if (y >= start) {
       const ry = rec(who, y), rq = rec(o, y);
-      if (!ry.off && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry, y)}. Add it before midnight tonight.`, tag: 'yesterday' });
-      if (!rq.off && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq, y)}. It can still be added until midnight tonight.`, tag: 'yesterday-other' });
+      if (!ry.off && !hol(y) && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry, y)}. Add it before midnight tonight.`, tag: 'yesterday' });
+      if (!rq.off && !hol(y) && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq, y)}. It can still be added until midnight tonight.`, tag: 'yesterday-other' });
     }
     const z = add(t, -2);                          /* the day that locked at midnight */
     if (z >= start) for (const p of [who, o]) {
       const r = rec(p, z);
-      if (!r.off && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r, z)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
+      if (!r.off && !hol(z) && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r, z)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
     }
     const wk = monday(t); let wn = 0, wa = 0;      /* same count as the app's own warning */
-    for (let i = 0; i < 7; i++) { const d = add(wk, i); if (d < start) continue; const r = rec(who, d); if (r.off && !r.workout) continue; wa++; if (r.workout) wn++; }
+    for (let i = 0; i < 7; i++) { const d = add(wk, i); if (d < start) continue; const r = rec(who, d); if ((r.off || hol(d)) && !r.workout) continue; wa++; if (r.workout) wn++; }
     const need = wa ? Math.min(4, wa) : 4, togo = need - wn, dl = 7 - ((pd(t).getUTCDay() + 6) % 7);
     if (togo > 0 && dl - togo <= 1) msgs.push({ title: `Lock In: ${togo} more ${togo === 1 ? 'workout' : 'workouts'} by Sunday`, body: `${dl} ${dl === 1 ? 'day' : 'days'} left this week, today included.`, tag: 'workouts' });
     return { slot: 'M', date: t, msgs };
