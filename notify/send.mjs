@@ -1,7 +1,7 @@
 // Lock In alerts. Reads the app's data (public read), decides who needs a nudge, sends web push.
 // Run by .github/workflows/notify.yml about every 30 minutes.
 // By hand:  node send.mjs --dry                      (show what would go out, send nothing)
-//           node send.mjs --test andreas|parker|all  (send a test alert now)
+//           node send.mjs --test andreas|parker|drobot|all  (send a test alert now)
 //           node send.mjs --dry --fixture f.json --now 2026-12-10T20:10:00-07:00   (fake data, fake clock)
 // The signing key comes from the VAPID_PRIVATE_KEY env var (GitHub secret; on the Mac: ~/.ff-keys/lockin_vapid_private.txt).
 import webpush from 'web-push';
@@ -17,10 +17,11 @@ const DRY = flag('--dry'), TEST = opt('--test'), FIX = opt('--fixture');
 const NOW = opt('--now') ? new Date(opt('--now')) : new Date();
 const PRIV = (process.env.VAPID_PRIVATE_KEY || '').trim();
 
-const NAMES = { andreas: 'Andreas', parker: 'Parker' }, OTH = { andreas: 'parker', parker: 'andreas' };
+const JOIN = opt('--join') || '2027-01-04';   /* same date as JOIN in the app; '' = two people. 'parker' is Rich once it is set. */
+const NAMES = JOIN ? { andreas: 'Andreas', parker: 'Rich', drobot: 'Parker' } : { andreas: 'Andreas', parker: 'Parker' };
 const ITEMS = { wake: 'Up by 6:45 AM', read: 'Read 20 minutes', cold: 'Cold or sauna' }, DAILY = ['wake', 'read', 'cold'];
-const HOLS = ['12-25', '12-26', '01-01'];   /* same list as the app */
-const ID_OK = /^(andreas|parker)_[a-z0-9]{4,12}$/;
+
+const ID_OK = /^(andreas|parker|drobot)_[a-z0-9]{4,12}$/;
 
 /* ---- Firestore REST ---- */
 const dec = v => {
@@ -59,6 +60,16 @@ async function stamp(id, fields) {
 const pd = s => { const [a, b, c] = s.split('-').map(Number); return new Date(Date.UTC(a, b - 1, c)); };
 const ds = d => d.toISOString().slice(0, 10);
 const add = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return ds(d); };
+/* stat holidays: copied from the app (UTC dates here) */
+const pad = n => String(n).padStart(2, '0');
+const HOLC={};
+function stats(y){
+  if(HOLC[y])return HOLC[y];
+  const f=(m,d)=>y+'-'+pad(m)+'-'+pad(d),mon=(m,n)=>{const g=new Date(Date.UTC(y,m-1,1)).getUTCDay();return f(m,1+(8-g)%7+7*(n-1))};
+  const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),e=h+l-7*m+114;
+  const may24=pd(f(5,24)),vic=add(f(5,24),-((may24.getUTCDay()+6)%7));
+  return HOLC[y]={[f(1,1)]:"New Year's Day",[mon(2,3)]:'Family Day',[add(f(Math.floor(e/31),e%31+1),-2)]:'Good Friday',[vic]:'Victoria Day',[f(7,1)]:'Canada Day',[mon(9,1)]:'Labour Day',[mon(10,2)]:'Thanksgiving',[f(11,11)]:'Remembrance Day',[f(12,25)]:'Christmas Day',[f(12,26)]:'Boxing Day'};
+}
 const nice = s => pd(s).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const monday = s => add(s, -((pd(s).getUTCDay() + 6) % 7));
 function localNow(tz) {
@@ -70,13 +81,15 @@ function localNow(tz) {
 
 /* ---- what does this phone need to hear right now? ---- */
 export function plan(data, sub) {
-  const { cfg, days } = data, who = sub.who, o = OTH[who];
+  const { cfg, days } = data, who = sub.who, others = Object.keys(NAMES).filter(p => p !== who);
   if (!NAMES[who]) return null;
-  const { date: t, hour: h } = localNow(sub.tz), y = add(t, -1), start = cfg.start || '9999-12-31';
-  if (t < start || (cfg.endA && cfg.endP)) return null;
+  const quit = p => (JOIN && cfg.money && cfg.money['out_' + p]) || '', act = (p, d) => !(quit(p) && d > quit(p));
+  const { date: t, hour: h } = localNow(sub.tz), y = add(t, -1), base = cfg.start || '9999-12-31', st = p => p === 'drobot' ? JOIN : base, start = st(who);
+  if (!act(who, t)) return null;
+  if (t < start || (cfg.endA && cfg.endP && (!JOIN || cfg.endC))) return null;
   const rec = (p, d) => days[p + '_' + d] || {};
   const done = r => DAILY.every(k => r[k]);
-  const hol = d => HOLS.includes(d.slice(5)) || Object.keys(NAMES).some(p => { const r = rec(p, d); return r.off && r.offType === 'holiday' && r.offOk === true; });
+  const hol = d => !!stats(+d.slice(0, 4))[d] || Object.keys(NAMES).some(p => { const r = rec(p, d); return r.off && r.offType === 'holiday' && r.offOk === true; });
   const wkEnd = d => { const g = new Date(d + 'T12:00:00Z').getUTCDay(); return g === 0 || g === 6; };
   const lab = (k, d) => k === 'wake' && d && wkEnd(d) ? 'Up by 7:30 AM' : ITEMS[k];
   const open = (r, d) => DAILY.filter(k => !r[k]).map(k => lab(k, d)).join(', ');
@@ -89,13 +102,14 @@ export function plan(data, sub) {
   }
   if (h >= 9) {                                    /* morning: yesterday, locked misses, workouts */
     if (sub.sentM === t) return null;
-    if (y >= start) {
-      const ry = rec(who, y), rq = rec(o, y);
-      if (!ry.off && !hol(y) && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry, y)}. Add it before midnight tonight.`, tag: 'yesterday' });
-      if (!rq.off && !hol(y) && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq, y)}. It can still be added until midnight tonight.`, tag: 'yesterday-other' });
+    {
+      const ry = rec(who, y);
+      if (y >= start && !ry.off && !hol(y) && !done(ry)) msgs.push({ title: 'Lock In: yesterday is not finished', body: `Not ticked: ${open(ry, y)}. Add it before midnight tonight.`, tag: 'yesterday' });
+      for (const o of others) { const rq = rec(o, y); if (y >= st(o) && act(o, y) && !rq.off && !hol(y) && !done(rq)) msgs.push({ title: `Lock In: ${NAMES[o]} has not finished yesterday`, body: `Not ticked: ${open(rq, y)}. It can still be added until midnight tonight.`, tag: 'yesterday-other-' + o }); }
     }
     const z = add(t, -2);                          /* the day that locked at midnight */
-    if (z >= start) for (const p of [who, o]) {
+    for (const p of [who, ...others]) {
+      if (z < st(p) || !act(p, z)) continue;
       const r = rec(p, z);
       if (!r.off && !hol(z) && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r, z)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
     }

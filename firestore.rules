@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /days/{id} {
+      allow read: if true;
+      allow create, update: if id.matches('^(andreas|parker|drobot)_[0-9]{4}-[0-9]{2}-[0-9]{2}$') && request.resource.data.size() < 20;
+    }
+    match /config/main {
+      allow read: if true;
+      allow create, update: if request.resource.data.size() < 10;
+    }
+  }
+}
