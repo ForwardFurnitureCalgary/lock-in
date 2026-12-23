@@ -1,0 +1,32 @@
+name: Lock In score backup
+# Once a day: saves every tick, locked with a password (repo secret BACKUP_PASS), on the branch "backups". Only reads the live scores.
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lock-in-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: backups
+      - uses: actions/checkout@v4
+        with:
+          path: code
+      - name: Save the scores
+        shell: bash
+        env:
+          BACKUP_PASS: ${{ secrets.BACKUP_PASS }}
+        run: |
+          set -euo pipefail
+          node code/tools/scores.mjs save "$RUNNER_TEMP/s.json"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASS -in "$RUNNER_TEMP/s.json" -out "scores/$(date -u +%F).enc"
+          git config user.name "Lock In backup"; git config user.email "actions@users.noreply.github.com"
+          git add scores; git commit -qm "Scores $(date -u +%F)" || exit 0
+          git push -q

@@ -1,0 +1,43 @@
+name: Publish Lock In
+# Runs ONLY when started by hand. Nothing else publishes the app.
+# version = a saved version (git tag), e.g. v17. An older tag puts the older app back; scores are never touched.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Saved version to put live, e.g. v17
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: lock-in-publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the version name
+        run: '[[ "$V" =~ ^v[0-9]+$ ]]'
+        shell: bash
+        env:
+          V: ${{ inputs.version }}
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Prove to Google this is our publish job (no stored key)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/280820150743/locations/global/workloadIdentityPools/github/providers/lock-in
+          service_account: lock-in-publisher@lock-in-645.iam.gserviceaccount.com
+      - name: Publish
+        run: npx -y firebase-tools@14 deploy --only hosting --project lock-in-645 --non-interactive
+      - name: Check it is live
+        shell: bash
+        run: |
+          sleep 5
+          want=$(cat public/version.json); got=$(curl -fsS "https://lock-in-645.web.app/version.json?t=$RANDOM")
+          echo "want $want got $got"; [ "$want" = "$got" ]
