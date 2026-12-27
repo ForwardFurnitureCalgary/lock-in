@@ -100,9 +100,9 @@ export function plan(data, sub) {
       if (!r.off && !hol(z) && !done(r)) msgs.push({ title: p === who ? `Lock In: you missed ${nice(z)}` : `Lock In: ${NAMES[p]} missed ${nice(z)}`, body: `Not done: ${open(r, z)}. Open Lock In to see what it cost.`, tag: 'miss-' + p });
     }
     const wk = monday(t); let wn = 0, wa = 0;      /* same count as the app's own warning */
-    for (let i = 0; i < 7; i++) { const d = add(wk, i); if (d < start) continue; const r = rec(who, d); if ((r.off || hol(d)) && !r.workout) continue; wa++; if (r.workout) wn++; }
-    const need = wa ? Math.min(4, wa) : 4, togo = need - wn, dl = 7 - ((pd(t).getUTCDay() + 6) % 7);
-    if (togo > 0 && dl - togo <= 1) msgs.push({ title: `Lock In: ${togo} more ${togo === 1 ? 'workout' : 'workouts'} by Sunday`, body: `${dl} ${dl === 1 ? 'day' : 'days'} left this week, today included.`, tag: 'workouts' });
+    for (let i = 0; i < 7; i++) { const d = add(wk, i); if (d < start) continue; const r = rec(who, d); const w = r.workout || hol(d); if (r.off && !w) continue; wa++; if (w) wn++; }   /* v19: a holiday counts as a workout */
+    const need = wa ? Math.min(4, wa) : 4, togo = need - wn, dl = 7 - ((pd(t).getUTCDay() + 6) % 7); let hl = 0; for (let i = 0; i < dl; i++) if (hol(add(t, i))) hl++;
+    if (togo > 0 && dl - hl - togo <= 1) msgs.push({ title: `Lock In: ${togo} more ${togo === 1 ? 'workout' : 'workouts'} by Sunday`, body: `${dl} ${dl === 1 ? 'day' : 'days'} left this week, today included.`, tag: 'workouts' });
     return { slot: 'M', date: t, msgs };
   }
   return null;

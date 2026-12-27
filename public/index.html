@@ -376,7 +376,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <li>You each get one new save at the start of every month. Unused saves carry over, up to 3 banked. A miss uses one automatically.</li>
           <li>A miss with no saves left and you are out. If Andreas goes out first he pays Parker $1,000. If Parker goes out first he pays Andreas $500.</li>
           <li>Not doing it today? Tap "Not doing it today" and pick one: holiday, away from home, sick, or use a free day. Away and sick need the other one to OK it; they are not a miss and use no save, but your streak starts over. A free day needs no OK and counts as a full day. If days off leave fewer than 4 days in a week, the workout target drops to match.</li>
-          <li>Holidays count as a full day for both of you, and the streak keeps going. Christmas Day, Boxing Day and New Year's Day come by themselves. For any other one, tap "Not doing it today", pick Holiday, and the other one OKs it. The weekly workout target stays.</li>
+          <li>Holidays count as a perfect day for both of you, workout included, and the streak keeps going. Christmas Day, Boxing Day and New Year's Day come by themselves. For any other one, tap "Not doing it today", pick Holiday, and the other one OKs it. Each holiday is one of your 4 workouts that week.</li>
           <li>No end date. It only ends when you both press agree below; then nobody pays.</li>
         </ol>
         <h3 style="margin-top:22px">Points and rewards</h3>
@@ -406,7 +406,7 @@ h3{font-size:20px;font-weight:700;margin-bottom:10px;color:var(--sun)}
           <p>Ending it takes both of you. Each taps his own button, on his own phone.</p>
           <div class="chips" id="endbox"></div>
           <p id="endmsg" class="note"></p>
-          <p class="note" id="ver">Version 17</p>
+          <p class="note" id="ver">Version 19</p>
         </div>
       </div>
     </div>
@@ -466,6 +466,8 @@ const holName=d=>{if(HOLS[d.slice(5)])return HOLS[d.slice(5)];for(const p in P){
 const offD=(r,d)=>!!(r.off||holName(d));
 /* a day that counts as full: a holiday, a free day used on purpose, or the daily three done */
 const fullD=(r,d)=>!!holName(d)||(r.off?r.offType==='skip':dailyDone(r));
+/* v19: a workout that counts for the week: ticked, or the day is a holiday (one per day, never two) */
+const wkD=(r,d)=>!!(r.workout||holName(d));
 const offLbl=r=>OFFL[r.offType]||'Day off';
 const MILES=[[7,25],[30,100],[60,250],[100,500]];
 const why3=(r,d)=>DAILY.filter(k=>!r[k]).map(k=>lbl(k,d)).join(', ');
@@ -487,7 +489,7 @@ function score(p){
   for(let d=cfg.start;d<=end;d=add(d,1)){
     const r=rec(p,d),hol=holName(d);
     const mk=d.slice(0,7);if(mk!==mon){if(mon&&bank>0)ev.push({d,k:'Saves',w:Math.min(3,bank+1)+' saves banked for '+pd(d).toLocaleDateString('en-CA',{month:'long'}),n:Math.min(3,bank+1)});bank=Math.min(3,bank+1);mon=mk}
-    if(r.workout)wkAll++;
+    if(wkD(r,d))wkAll++;
     if(hol){offs.push({d,why:hol,hol:true});good(d,true)}
     else if(r.off&&r.offType==='skip'){
       if(free>0){free--;misses.push({d,why:'Free day, counts as a full day',saved:true,cover:'free',skip:true});good(d,true)}
@@ -502,7 +504,7 @@ function score(p){
     }
     if(pd(d).getDay()===0&&fin(d)){
       const w=monday(d);let n=0,avail=0,all=true;
-      for(let i=0;i<7;i++){const x=add(w,i);if(x<cfg.start){all=false;continue}const rr=rec(p,x);if(!gd[x])all=false;if(offD(rr,x)&&!rr.workout)continue;avail++;if(rr.workout)n++}
+      for(let i=0;i<7;i++){const x=add(w,i);if(x<cfg.start){all=false;continue}const rr=rec(p,x);if(!gd[x])all=false;if(rr.off&&!wkD(rr,x))continue;avail++;if(wkD(rr,x))n++}
       const need=Math.min(4,avail),why='Only '+n+' of '+need+' workouts that week';
       if(n<need){perf=0;if(n===need-1&&pass>0){pass--;misses.push({d,why,wk:true,saved:true,cover:'pass'})}else charge({d,why,wk:true})}
       else if(all&&n>=4){pts+=50;perfN++;perf++;ev.push({d,k:'Perfect week',w:'+50 points'});if(perf%2===0){pass++;ev.push({d,k:'Gym pass',w:'Earned: 2 perfect weeks in a row'})}}
@@ -514,7 +516,7 @@ function score(p){
   const wk=monday(t);let wn=0,wa=0,wf=0,broke=false;
   for(let i=0;i<7;i++){const d=add(wk,i);if(d<cfg.start||(e&&d>e)){broke=true;continue}const r=rec(p,d);
     if(gd[d])wf++;else if(!holName(d)&&(r.off||d<y))broke=true;
-    if(offD(r,d)&&!r.workout)continue;wa++;if(r.workout)wn++}
+    if(r.off&&!wkD(r,d))continue;wa++;if(wkD(r,d))wn++}
   const need=wa?Math.min(4,wa):4;
   const tm=t.slice(0,7);
   return{gd,misses,offs,ev,full,streak:run,best,pts,team,free,pass,perf,perfN,wkAll,aft,savesUsed,wn,need,wf,broke,out,saveAt,
@@ -576,7 +578,7 @@ const oth=p=>p==='andreas'?'parker':'andreas';
 function asks(){
   if(!who)return '';const o=oth(who),L=[];
   for(let d=cfg.start;d<=today();d=add(d,1)){const r=rec(o,d);if(r.off&&r.offOk===false&&r.offType!=='skip')L.push({d,w:r.offWhy,l:offLbl(r)})}
-  return L.map(x=>`<div class="req"><p><b>${P[o].name}: ${esc(x.l)}</b> on ${esc(nice(x.d))}${x.w?', '+esc(x.w):''}. ${rec(o,x.d).offType==='holiday'?'OK it and it counts as a full day for both of you.':"OK it and it's not a miss and uses no save."}</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">${arm==='no|'+o+'|'+x.d?'Tap again to say no':'Say no'}</button></div></div>`).join('');
+  return L.map(x=>`<div class="req"><p><b>${P[o].name}: ${esc(x.l)}</b> on ${esc(nice(x.d))}${x.w?', '+esc(x.w):''}. ${rec(o,x.d).offType==='holiday'?'OK it and it counts as a full day and a workout for both of you.':"OK it and it's not a miss and uses no save."}</p><div class="reqb"><button class="chip" data-appr="${o}|${x.d}|1">OK it</button><button class="chip" data-appr="${o}|${x.d}|0">${arm==='no|'+o+'|'+x.d?'Tap again to say no':'Say no'}</button></div></div>`).join('');
 }
 function goal(S){
   if(!who||!P[who]||today()<cfg.start||endD()||S.andreas.out||S.parker.out)return '';
@@ -586,7 +588,7 @@ function goal(S){
   const nf=30-s.streak%30;
   if(!nm||nm[0]!==30&&nf<=10)L.push(`<li>${nf} more to earn a free day<small>Counts as a full day when you use it</small></li>`);
   if(!s.broke){const pw=s.perf%2===1;L.push(`<li>Perfect week: ${s.wf} of 7 full days, ${s.wn} of 4 workouts<small>Finish it: +50${pw?' and a gym pass':''}</small><div class="pbar"><i style="width:${Math.round((s.wf/7*0.6+Math.min(s.wn,4)/4*0.4)*100)}%"></i></div></li>`)}
-  let nh='';for(let i=1;i<=14&&!nh;i++){const d=add(t,i),h=holName(d);if(h)nh=`<li>${esc(h)}, ${i===1?'tomorrow':esc(nice(d))}<small>Counts as a full day by itself</small></li>`}
+  let nh='';for(let i=1;i<=14&&!nh;i++){const d=add(t,i),h=holName(d);if(h)nh=`<li>${esc(h)}, ${i===1?'tomorrow':esc(nice(d))}<small>Counts as a full day and a workout by itself</small></li>`}
   if(nh)L.push(nh);
   return L.length?`<div class="goal"><p class="gl">Next up</p><ul>${L.join('')}</ul></div>`:'';
 }
@@ -596,7 +598,8 @@ function warns(p,s){
   if(s.saveUsed)W.push(`<b>No saves left</b>One more miss and you pay ${P[o].name} ${money(P[p].stake)}.${s.free?` You have ${s.free} free ${s.free===1?'day':'days'} banked first.`:''}${s.canWinBack?` ${s.aft} of 7 full days in a row wins a save back.`:' You get a new save at the start of next month.'}`);
   if(h>=20&&!offD(r,t)&&!dailyDone(r)){const left=24-h,open=DAILY.filter(k=>!r[k]).map(k=>lbl(k,t));W.push(`<b>${left} ${left===1?'hour':'hours'} left today</b>Still open: ${open.join(', ')}.`)}
   const togo=s.need-s.wn,dl=7-((pd(t).getDay()+6)%7);
-  if(togo>0&&dl-togo<=1)W.push(`<b>${togo} more ${togo===1?'workout':'workouts'} by Sunday</b>${dl} ${dl===1?'day':'days'} left this week.${s.pass&&togo===1?' Your gym pass covers it if you miss one.':''}`);
+  let hl=0;for(let i=0;i<dl;i++)if(holName(add(t,i)))hl++;
+  if(togo>0&&dl-hl-togo<=1)W.push(`<b>${togo} more ${togo===1?'workout':'workouts'} by Sunday</b>${dl} ${dl===1?'day':'days'} left this week.${s.pass&&togo===1?' Your gym pass covers it if you miss one.':''}`);
   return W.map(w=>`<div class="warn">${w}</div>`).join('');
 }
 function board(S){
@@ -631,12 +634,12 @@ function card(p,s,o){
   const hd=sel===t,dn=DAILY.filter(k=>r[k]).length,all=!!s.gd[sel],nleft=3-dn,C=2*Math.PI*37;
   const a=s.streak,b=o.streak,on=P[oth(p)].name,vs=a>b?`${a-b} ahead of ${on}`:a<b?`${b-a} behind ${on}`:`Level with ${on}`;
   const wkd=monday(t),strip=['M','T','W','T','F','S','S'].map((l,i)=>{const d=add(wkd,i),h=holName(d),f=s.gd[d],x=rec(p,d),ms=d<y&&d>=cfg.start&&!f&&!x.off;
-    return `<div class="${f?'f':ms?'m':h?'h':''}${d===t?' t':''}${x.workout?' w':''}" aria-label="${esc(nice(d)+': '+(f?'full day':ms?'missed':h?h:'not full yet')+(x.workout?', workout done':''))}">${l}<i>${f?CHK:''}</i><u></u></div>`}).join('');
+    return `<div class="${f?'f':ms?'m':h?'h':''}${d===t?' t':''}${wkD(x,d)?' w':''}" aria-label="${esc(nice(d)+': '+(f?'full day':ms?'missed':h?h:'not full yet')+(x.workout?', workout done':h?', workout counted':''))}">${l}<i>${f?CHK:''}</i><u></u></div>`}).join('');
   return `<article class="card me"><div class="hero"><div class="ring${all?' all':''}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="37"/>${all||dn?`<circle class="v" cx="42" cy="42" r="37" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-(all?1:dn/3))).toFixed(1)}"/>`:''}</svg><b>${a}</b></div>
   <div><h2>${all?(hol?'Day off, counted':hd?'Today is done':'Full day'):nleft===3?'Three to do':nleft===2?'Two to go':'One to go'}</h2><p><b>${a} day streak</b><br>${vs}</p><p>${tagOf(p,s,o)}</p></div></div>
   <div class="wks">${strip}</div><p class="wkn"><u></u>Workout day. ${s.wn} of ${s.need} this week.</p>
   <div class="dayrow"><span class="day">${esc(label)}</span>${pick}</div>
-  ${ynote}${hol?`<div class="holi"><span class="hk">Holiday</span><b>${esc(hol)}</b><p>Full day counted. Streak safe.</p><small>Ticks are optional ${sel===t?'today':'on this day'}.</small></div>`:''}<div class="items">${items}</div>${!hol&&r.off?`<div class="done">${r.offType==='skip'?'Free day used. Counts as a full day, your streak keeps going.':r.offOk===false?offLbl(r)+' asked. Waiting on '+P[oth(p)].name+' to OK it.':offLbl(r)+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&!hol&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}
+  ${ynote}${hol?`<div class="holi"><span class="hk">Holiday</span><b>${esc(hol)}</b><p>Full day and workout counted. Streak safe.</p><small>Ticks are optional ${sel===t?'today':'on this day'}.</small></div>`:''}<div class="items">${items}</div>${!hol&&r.off?`<div class="done">${r.offType==='skip'?'Free day used. Counts as a full day, your streak keeps going.':r.offOk===false?offLbl(r)+' asked. Waiting on '+P[oth(p)].name+' to OK it.':offLbl(r)+(r.offWhy?': '+esc(r.offWhy):'')+', approved by '+P[oth(p)].name+'. Streak starts again tomorrow.'}</div>`:''}${!r.off&&!hol&&r.offNo?`<div class="last">${P[oth(p)].name} said no to a day off here, so the normal rules apply.</div>`:''}
   ${warns(p,s)}<div class="facts"><div><b>${s.bank}</b><span class="lbl">${s.bank===1?'save':'saves'} left</span></div><div><b>${s.free}</b><span class="lbl">free ${s.free===1?'day':'days'}</span></div><div><b>${s.pass}</b><span class="lbl">gym ${s.pass===1?'pass':'passes'}</span></div></div>${last}</article>`;
 }
 
@@ -644,7 +647,7 @@ function mini(p,s,o){
   const t=today(),r=rec(p,t);
   const marks=ITEMS.map(i=>`<span class="mk${r[i.k]?' on':''}" style="--c:${i.c}"><i>${CHK}</i>${i.k==='cold'&&r.cold&&COLDS[r.coldType]?COLDS[r.coldType]:SHORT[i.k]}</span>`).join('');
   const hol=t>=cfg.start?holName(t):'';
-  const st=hol?esc(hol)+', full day'+(r.workout?' plus a workout':''):r.off?(r.offOk===false?'Asked: '+offLbl(r).toLowerCase()+' today':offLbl(r)+' today')+(r.offWhy?': '+esc(r.offWhy):''):dailyDone(r)?'Daily three done today'+(r.workout?' plus a workout':''):'Today so far';
+  const st=hol?esc(hol)+', full day and workout counted':r.off?(r.offOk===false?'Asked: '+offLbl(r).toLowerCase()+' today':offLbl(r)+' today')+(r.offWhy?': '+esc(r.offWhy):''):dailyDone(r)?'Daily three done today'+(r.workout?' plus a workout':''):'Today so far';
   const at=r.at&&ITEMS.some(i=>r[i.k])?new Date(r.at):null;
   const when=at&&!isNaN(at)&&ds(at)===t?' · last logged '+at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
   return `<article class="card mini"><div class="ch"><div><h2>${P[p].name}</h2>${tagOf(p,s,o)}</div><div class="streak"><b>${s.streak}</b><span>day streak</span></div></div>
@@ -663,7 +666,7 @@ function dayInfo(p,d,s){
   if(!inPact(d))return{r:{},pre:true,cls:'pre'+(d===t?' tod':''),tag:'',notes:[{t:d<cfg.start?'Before the start. The pact starts '+nice(cfg.start)+'.':'After the end.',mut:true}],text:d<cfg.start?'Before the start':'After the end'};
   const r=rec(p,d),ms=s.misses.filter(m=>m.d===d),of=s.offs.find(o=>o.d===d),fut=d>t,open=!fut&&d>=y,notes=[];
   const mm=ms.filter(m=>m.cover!=='free'),miss=mm.length?(mm.some(m=>!m.saved)?'miss':'saved'):'',hol=holName(d),cf=ms.some(m=>m.cover==='free'),full=!!hol||cf||!r.off&&dailyDone(r);
-  if(hol)notes.push({t:hol+'. Holiday, counts as a full day'});
+  if(hol)notes.push({t:hol+'. Holiday, counts as a full day and a workout'});
   else if(r.off&&r.offType!=='skip'){notes.push({t:of?of.why:offLbl(r)})}
   for(const m of ms)notes.push({t:m.skip?'Free day used. Counts as a full day':(m.wk?'':'Missed ')+m.why+cov(m),bad:!m.saved});
   for(const v of s.ev)if(v.d===d)notes.push({t:v.k+': '+v.w});
@@ -681,7 +684,7 @@ function dayInfo(p,d,s){
 /* workouts in one Monday to Sunday week, counted the same way score() does */
 function weekInfo(p,w,s){
   const t=today(),sun=add(w,6);let n=0,avail=0,any=false;
-  for(let i=0;i<7;i++){const d=add(w,i);if(!inPact(d))continue;any=true;const r=rec(p,d);if(offD(r,d)&&!r.workout)continue;avail++;if(r.workout)n++}
+  for(let i=0;i<7;i++){const d=add(w,i);if(!inPact(d))continue;any=true;const r=rec(p,d);if(r.off&&!wkD(r,d))continue;avail++;if(wkD(r,d))n++}
   if(!any||w>t)return null;
   const need=Math.min(4,avail);
   return{n,need,short:s.misses.some(m=>m.wk&&m.d===sun)};
@@ -725,7 +728,7 @@ function dayV(p,s){
   return `<div class="dv">${head}<ul class="dl">${rows}</ul>${notes}${wl}${ed}</div>`;
 }
 function log(s,m){
-  const L=[...s.offs.map(o=>({d:o.d,k:o.hol?'Holiday':'Day off',w:o.why+(o.hol?', counts as a full day':'')})),...s.misses.map(x=>({d:x.d,k:x.cover==='free'?'Free day':x.cover==='pass'?'Gym pass':x.saved?'Save used':'Miss',w:x.why+(x.cover&&!x.skip?' (covered)':'')})),...s.ev.map(v=>({d:v.d,k:v.k,w:v.w}))].filter(x=>!m||x.d.slice(0,7)===m).sort((a,b)=>a.d<b.d?1:-1);
+  const L=[...s.offs.map(o=>({d:o.d,k:o.hol?'Holiday':'Day off',w:o.why+(o.hol?', counts as a full day and a workout':'')})),...s.misses.map(x=>({d:x.d,k:x.cover==='free'?'Free day':x.cover==='pass'?'Gym pass':x.saved?'Save used':'Miss',w:x.why+(x.cover&&!x.skip?' (covered)':'')})),...s.ev.map(v=>({d:v.d,k:v.k,w:v.w}))].filter(x=>!m||x.d.slice(0,7)===m).sort((a,b)=>a.d<b.d?1:-1);
   if(!L.length)return `<p class="peek none">${m?'Nothing logged yet in '+esc(pd(m+'-01').toLocaleDateString('en-CA',{month:'long'}))+'.':'Nothing logged yet.'}</p>`;
   return `<ul class="log">${L.map(x=>`<li><b>${esc(sd(x.d))}</b><span class="k k-${x.k[0]}">${x.k}</span><span>${esc(x.w)}</span></li>`).join('')}</ul>`;
 }
@@ -861,7 +864,7 @@ document.addEventListener('click',e=>{
     if(r0.off){confirmIt('Take back: '+offLbl(r0).toLowerCase()+'?','The normal rules apply '+whenTxt(d)+'.','Take it back',()=>save(p,d,{off:false,offType:'',offWhy:'',offOk:false}),true)}
     else{const fr=score(p).free,base={off:true,offNo:false,offWhy:''};
       choose('Not doing it '+whenTxt(d)+'?','Pick why.',[
-        {l:'Holiday',s:o+' OKs it. Counts as a full day for both of you and the streak keeps going.',c:'opt',fn:()=>save(p,d,{...base,offType:'holiday',offOk:false})},
+        {l:'Holiday',s:o+' OKs it. Counts as a full day and a workout for both of you, and the streak keeps going.',c:'opt',fn:()=>save(p,d,{...base,offType:'holiday',offOk:false})},
         {l:'Away from home',s:o+' OKs it. Not a miss, no save used. Streak starts over.',c:'opt',fn:()=>save(p,d,{...base,offType:'away',offOk:false})},
         {l:'Sick',s:o+' OKs it. Not a miss, no save used. Streak starts over.',c:'opt',fn:()=>save(p,d,{...base,offType:'sick',offOk:false})},
         {l:'Use a free day',s:fr?fr+' banked. No OK needed. Counts as a full day, streak keeps going.':'None yet. You earn one every 30 days in a row.',c:'opt',dis:!fr,fn:()=>save(p,d,{...base,offType:'skip',offOk:true})}])}
@@ -983,7 +986,7 @@ async function boot(){
 }
 setTab((location.hash||'').slice(1));
 window.addEventListener('hashchange',()=>setTab((location.hash||'').slice(1)));
-const VER='17';
+const VER='19';
 function checkVer(){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const v=String(j.v||'');if(!v||v===VER)return;
